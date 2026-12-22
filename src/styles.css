@@ -77,19 +77,25 @@ img.coin{display:inline-block;width:25px;height:25px;flex-shrink:0;vertical-alig
 .license-content p,.license-content li{font-size:15px;line-height:1.6}
 .license-content ul{padding-left:21px;margin:12px 0}
 .license-content a{overflow-wrap:anywhere;text-underline-offset:3px}
-.menu-actions{gap:9px;margin-top:clamp(24px,4vh,36px)}
+.menu-actions{gap:9px;margin-top:min(61px,calc(4vh + 25px))}
+.menu-actions button{position:relative}
+.menu-actions .primary{padding-block:14.5px}
+.menu-actions .secondary{padding-block:12.5px}
+/* Keep the touch targets at least 48px high without changing the visible gap. */
+.menu-actions button::before{content:'';position:absolute;inset:-4px 0}
 .menu-screen{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 @media(max-height:726px){
   .menu-screen{gap:clamp(11px,calc(25vh - 148px),24px);padding-top:max(25px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
   .menu-title{gap:12px}
-  .menu-actions{margin-top:20px}
-  .menu-actions button{padding-block:12px}
+  .menu-actions{margin-top:40px}
+  .menu-actions .primary,.menu-actions .secondary{padding-block:10px}
+  .menu-actions button::before{inset:-5px 0}
 }
 @media(max-height:620px){
   .menu-screen{gap:clamp(10px,calc(20vh - 100px),20px)}
-  .menu-actions{margin-top:18px}
+  .menu-actions{margin-top:38px}
 }
-.gift-button{position:relative;display:block;text-align:center}
+.gift-button{display:block;text-align:center}
 .gift-title{display:block}
 .gift-reward{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;align-items:center;color:#ffe1a2;font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.gift-reward{right:12px;font-size:12px}}
@@ -116,7 +122,7 @@ dialog[open]::backdrop{animation:backdrop-in .1875s ease-out}
 @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
 @keyframes level-in{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
 @media(max-height:650px){.victory-screen{gap:10px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}.victory-heading{gap:7px}.victory-badge{width:50px;height:50px;box-shadow:0 0 0 6px #ffe9c322}.victory-badge svg{width:30px;height:30px}.victory-screen h1{font-size:27px}.victory-heading .muted{font-size:13px}.victory-actions{gap:8px}.victory-actions button{padding:11px}.reward-chip{padding:6px 16px}}
-@media(max-height:620px){.menu-title h1{font-size:62px}.menu-actions button{padding:12px 22px}}
+@media(max-height:620px){.menu-title h1{font-size:62px}.menu-actions button{padding-inline:22px}}
 
 /* Shared receding transitions and independently scrolling found words. */
 dialog{animation:none}

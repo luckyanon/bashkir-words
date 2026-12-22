@@ -41,7 +41,7 @@ function startIdleHints(){
   },200);
 }
 
-let lexicon,poolData,levels,game,storage,platform,view='menu',wheelInput,boardObserver,toastTimer,restoreFocus,lastCompletionReward=0,uiTiles=[],tilesLevel='',shuffleTimer,completionTimer,giftTimer;
+let lexicon,poolData,game,storage,platform,view='menu',wheelInput,boardObserver,toastTimer,restoreFocus,lastCompletionReward=0,uiTiles=[],tilesLevel='',shuffleTimer,completionTimer,giftTimer;
 const cellTimers=new Map();
 const boardElements=new Map();
 const closingDialogs=new WeakMap();let screenTransition=false;
@@ -57,14 +57,16 @@ async function animateExit(element,duration=180){
 function dismissDialog(dialog){
   if(closingDialogs.has(dialog))return closingDialogs.get(dialog);
   if(!dialog.open)return Promise.resolve();
-  const task=(async()=>{await animateExit(dialog,158);dialog.close();closingDialogs.delete(dialog);})();
+  const task=(async()=>{await animateExit(dialog,158);const notice=dialog.querySelector('#toast');if(notice)document.body.append(notice);dialog.close();closingDialogs.delete(dialog);})();
   closingDialogs.set(dialog,task);return task;
 }
 async function navigateView(next){
   if(screenTransition)return;screenTransition=true;cancelInput();disposeInput();app.inert=true;
   try{await Promise.all([closeModal(true),animateExit(app.firstElementChild)]);view=next;render();}finally{app.inert=false;screenTransition=false;}
 }
-const icons={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',back:'<path d="m14 5-7 7 7 7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',shuffle:'<path d="M3 7h3c5 0 7 10 12 10h3m-4-3 3 3-3 3M3 17h3c2 0 4-3 6-6s4-4 6-4h3m-4-3 3 3-3 3"/>',bulb:'<path d="M9 18h6m-5 3h4M8 14c-5-5-2-11 4-11s9 6 4 11l-1 2H9z"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2z"/>',trophy:'<path d="M8 3h8v7c0 6-8 6-8 0zM8 5H4v3c0 3 3 4 5 4m7-7h4v3c0 3-3 4-5 4M12 15v5m-4 1h8"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
+const icons={
+  refresh:'<path d="M3.5 10a8.75 8.75 0 0 1 14.7-4.2L21 9M21 3.5V9h-5.5M20.5 14a8.75 8.75 0 0 1-14.7 4.2L3 15M3 20.5V15h5.5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',back:'<path d="m14 5-7 7 7 7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',shuffle:'<path d="M3 7h3c5 0 7 10 12 10h3m-4-3 3 3-3 3M3 17h3c2 0 4-3 6-6s4-4 6-4h3m-4-3 3 3-3 3"/>',bulb:'<path d="M9 18h6m-5 3h4M8 14c-5-5-2-11 4-11s9 6 4 11l-1 2H9z"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2z"/>',trophy:'<path d="M8 3h8v7c0 6-8 6-8 0zM8 5H4v3c0 3 3 4 5 4m7-7h4v3c0 3-3 4-5 4M12 15v5m-4 1h8"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
 const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||''}</svg>`;
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(action,label,cls='secondary',extra='')=>`<button class="${cls}" data-action="${action}" ${extra}>${label}</button>`;
@@ -87,7 +89,7 @@ async function closeModal(all=false){
     const previous=translationReturn;translationReturn=null;
     await showFoundWords(previous);return;
   }
-if(licenseModal.open){await closeLicense();if(!all)return;}await dismissDialog(modal);const focus=restoreFocus;restoreFocus=null;if(focus?.isConnected)focus.focus({preventScroll:true});else document.querySelector('#found-words,[data-action="continue"]')?.focus({preventScroll:true});}
+  if(licenseModal.open){await closeLicense();if(!all)return;}await dismissDialog(modal);const focus=restoreFocus;restoreFocus=null;if(focus?.isConnected)focus.focus({preventScroll:true});else document.querySelector('#found-words,[data-action="continue"]')?.focus({preventScroll:true});}
 async function showModal(title,body){wordAttempt();translationReturn=null;cancelInput();const focus=modal.open?restoreFocus:document.activeElement;if(modal.open)await dismissDialog(modal);restoreFocus=focus;modal.innerHTML=`<div class="modal-inner"><div class="modal-header">${title?`<h2 id="modal-title">${escape(title)}</h2>`:'<span id="modal-title" class="visually-hidden">Обратная связь</span>'}${button('close',icon('close'),'close-modal',`aria-label="${t.close}"`)}</div>${body}</div>`;modal.style.animation='';modal.getAnimations().forEach(animation=>animation.cancel());modal.showModal();}
 async function showFoundWords({scrollTop,word}={}){
   await showModal(t.found,`<div class="found-scroll" tabindex="0" role="region" aria-label="${t.found}">${wordList()}</div>`);
@@ -158,7 +160,7 @@ function sizeBoard(){
 function renderGame(){
   const level=game.getCurrentLevel(),saved=game.getLevelState(),board=game.getBoard(),revealed=new Set(saved.revealed),solved=new Set(saved.solved);
   arrangeTiles(game.rack);
-  app.innerHTML=`<section class="game-screen ${game.isHardcore?'hardcore-screen':''}"><header class="game-header"><div class="menu-controls">${button('menu',icon('menu'),'icon-button',`aria-label="${t.menu}"`)}${game.isHardcore?'':button('hint',`<span class="hint-square">${icon('bulb')}</span><span class="hint-price">${HINT_COST}${coin}</span>`,'hint-button compact-hint',`${game.state.coins<HINT_COST||!game.getHiddenCells().length?'disabled':''} aria-label="${t.hint}, ${HINT_COST} ${t.coinsLabel}" title="${t.hint}, ${HINT_COST} ${t.coinsLabel}"`)}</div><div class="level-label"><strong>${game.isHardcore?'Хардкор':`${t.level} ${level.id}`}</strong>${game.isHardcore?`<span class="hardcore-word-count" aria-label="Найдено ${saved.solved.length} из ${level.words.length} слов на поле">${saved.solved.length}/${level.words.length}</span>`:''}</div><div class="game-bank"><div class="coin-balance" aria-label="${game.state.coins} ${t.coinsLabel}">${coin}<span>${game.state.coins}</span></div>${game.isHardcore?button('hardcore-regenerate','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg>','hardcore-regenerate','aria-label="Перегенерировать уровень" title="Перегенерировать уровень"'):''}</div></header>${game.isHardcore?'<div class="board-space" aria-hidden="true"></div>':''}<div class="board-area ${game.isHardcore?'map-viewport':''}"><div class="crossword" role="group" aria-label="${t.crossword}" style="grid-template-columns:repeat(${level.cols},var(--cell));grid-template-rows:repeat(${level.rows},var(--cell));--cell:24px">${board.map(cell=>{const shown=revealed.has(cell.key),complete=cell.wordIndexes.some(index=>solved.has(level.words[index].word));return `<div class="cell ${shown?'revealed':''} ${shown&&!complete?'partial':''}" data-cell="${cell.key}" style="grid-row:${cell.row+1};grid-column:${cell.col+1}" aria-label="${shown?escape(cell.letter):t.hiddenCell}">${shown?escape(cell.letter):''}</div>`;}).join('')}</div>${game.isHardcore?'<div class="board-zoom" aria-label="Масштаб поля"><button type="button" data-zoom="1.25" aria-label="Приблизить поле">+</button><button type="button" data-zoom="0.8" aria-label="Отдалить поле">−</button></div>':''}</div><div class="wheel-area"><div id="word-preview" role="status" aria-live="polite">· · ·</div><span id="keyboard-help" class="visually-hidden">${t.keyboardHelp}</span><div class="wheel" aria-label="${t.letterWheel}" aria-describedby="keyboard-help"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points=""/></svg>${uiTiles.map(tile=>{const p=tilePosition(tile.slot,uiTiles.length);return `<button class="letter" data-tile="${tile.id}" data-slot="${tile.slot}" style="left:${p.left}%;top:${p.top}%" aria-label="${escape(tile.letter)}; ${t.tileLabel} ${tile.id+1}" aria-pressed="false">${escape(tile.letter)}</button>`;}).join('')}${button('shuffle',icon('shuffle'),'wheel-center',`aria-label="${t.shuffle}" title="${t.shuffle}"`)}</div></div><footer class="bottom-actions">${button('found',`${icon('book')}<span>${t.found}</span>`,'found-button','id="found-words"')}</footer></section>`;
+  app.innerHTML=`<section class="game-screen ${game.isHardcore?'hardcore-screen':''}"><header class="game-header"><div class="menu-controls">${button('menu',icon('menu'),'icon-button',`aria-label="${t.menu}"`)}${game.isHardcore?'':button('hint',`<span class="hint-square">${icon('bulb')}</span><span class="hint-price">${HINT_COST}${coin}</span>`,'hint-button compact-hint',`${game.state.coins<HINT_COST||!game.getHiddenCells().length?'disabled':''} aria-label="${t.hint}, ${HINT_COST} ${t.coinsLabel}" title="${t.hint}, ${HINT_COST} ${t.coinsLabel}"`)}</div><div class="level-label"><strong>${game.isHardcore?'Хардкор':`${t.level} ${level.id}`}</strong>${game.isHardcore?`<span class="hardcore-word-count" aria-label="Найдено ${saved.solved.length} из ${level.words.length} слов на поле">${saved.solved.length}/${level.words.length}</span>`:''}</div><div class="game-bank"><div class="coin-balance" aria-label="${game.state.coins} ${t.coinsLabel}">${coin}<span>${game.state.coins}</span></div>${game.isHardcore?button('hardcore-regenerate',icon('refresh'),'hardcore-regenerate','aria-label="Пересобрать уровень" title="Пересобрать уровень"'):''}</div></header>${game.isHardcore?'<div class="board-space" aria-hidden="true"></div>':''}<div class="board-area ${game.isHardcore?'map-viewport':''}"><div class="crossword" role="group" aria-label="${t.crossword}" style="grid-template-columns:repeat(${level.cols},var(--cell));grid-template-rows:repeat(${level.rows},var(--cell));--cell:24px">${board.map(cell=>{const shown=revealed.has(cell.key),complete=cell.wordIndexes.some(index=>solved.has(level.words[index].word));return `<div class="cell ${shown?'revealed':''} ${shown&&!complete?'partial':''}" data-cell="${cell.key}" style="grid-row:${cell.row+1};grid-column:${cell.col+1}" aria-label="${shown?escape(cell.letter):t.hiddenCell}">${shown?escape(cell.letter):''}</div>`;}).join('')}</div>${game.isHardcore?'<div class="board-zoom" aria-label="Масштаб поля"><button type="button" data-zoom="1.25" aria-label="Приблизить поле">+</button><button type="button" data-zoom="0.8" aria-label="Отдалить поле">−</button></div>':''}</div><div class="wheel-area"><div id="word-preview" role="status" aria-live="polite">· · ·</div><span id="keyboard-help" class="visually-hidden">${t.keyboardHelp}</span><div class="wheel" aria-label="${t.letterWheel}" aria-describedby="keyboard-help"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points=""/></svg>${uiTiles.map(tile=>{const p=tilePosition(tile.slot,uiTiles.length);return `<button class="letter" data-tile="${tile.id}" data-slot="${tile.slot}" style="left:${p.left}%;top:${p.top}%" aria-label="${escape(tile.letter)}; ${t.tileLabel} ${tile.id+1}" aria-pressed="false">${escape(tile.letter)}</button>`;}).join('')}${button('shuffle',icon('shuffle'),'wheel-center',`aria-label="${t.shuffle}" title="${t.shuffle}"`)}</div></div><footer class="bottom-actions">${button('found',`${icon('book')}<span>${t.found}</span>`,'found-button','id="found-words"')}</footer></section>`;
   for(const el of document.querySelectorAll('[data-cell]'))boardElements.set(el.dataset.cell,el);
   wheelInput=bindWheel(document.querySelector('.wheel'),{tiles:uiTiles,onSubmit:submitWord,onSelect:()=>{wordAttempt();platform.sound('select');},onPreview:renderPreview});
   sizeBoard();if(game.isHardcore)boardCamera=bindBoardCamera(document.querySelector('.board-area'),document.querySelector('.crossword'),{overview:true,rows:level.rows,cols:level.cols,focusArea:()=>document.querySelector('.board-space')});boardObserver=new ResizeObserver(sizeBoard);boardObserver.observe(document.querySelector('.board-area'));if(game.isHardcore)boardObserver.observe(document.querySelector('.board-space'));
@@ -232,6 +234,7 @@ function rejectWord(word){
   invalidPreviewTimer=setTimeout(()=>{if(preview.isConnected)renderPreview('');},420);
 }
 function submitWord(word){
+  if (game.getLevelState().completed) return;
   wordAttempt();
   const result=game.submit(word);if(result.type==='repeat'){if(result.bonus){toast(`${t.bonus}: ${result.word}`);platform.sound('bonus');}else{shakeFoundWord(result.word);platform.sound('repeat');}return;}if(result.type==='excluded-length'){toast(t.excludedWordLength(result.length),1800);rejectWord(word);return;}if(!['target','bonus'].includes(result.type)){rejectWord(word);return;}
   if(result.type==='bonus')toast(`${t.bonus}: ${result.word}`);
@@ -251,7 +254,7 @@ function animateShuffle(){
   shuffleTimer=setTimeout(()=>{wheel.classList.remove('is-shuffling');wheelInput?.refresh();},motionEnabled()?405:0);
 }
 function campaignSeed(){return String(Date.now())+'-'+crypto.getRandomValues(new Uint32Array(1))[0];}
-function installGame(provider,saved=null){levels=provider;game=createGame(provider,lexicon,saved,{hardcoreSource:createLevelProvider(poolData,lexicon,{seed:provider.seed+':hardcore',hardcore:true}),onChange:state=>{storage.save(state).then(ok=>{if(!ok)toast(t.storageWarning);});}});}
+function installGame(provider,saved=null){game=createGame(provider,lexicon,saved,{hardcoreSource:createLevelProvider(poolData,lexicon,{seed:provider.seed+':hardcore',hardcore:true,hardcoreRack:saved?.hardcore?.rackOverride}),onChange:state=>{storage.save(state).then(ok=>{if(!ok)toast(t.storageWarning);});}});}
 async function action(name,element){
   if(name==='gift'){const origin=element.querySelector('.coin')?.getBoundingClientRect();const result=game.claimDailyGift();refreshGiftButton();if(result.type==='gift'){const plugins=window.BashkirNativePlugins||{};plugins.DailyGift?.sync({claimedDay:game.state.dailyGift.lastClaimDay,requestPermission:true}).catch(()=>{});animateGift(origin);platform.sound('bonus');toast(t.giftReceived);}else toast(t.giftClaimed);return;}
   if(name==='license-close'){await closeLicense();return;}
@@ -270,7 +273,13 @@ async function action(name,element){
   if(name==='settings'){await showSettings();return;}
   if(name==='dictionary-feedback'){await showModal('',`<form id="dictionary-feedback-form"><label class="feedback-label" for="dictionary-feedback-text">Каких слов не хватает?</label><textarea id="dictionary-feedback-text" name="message" rows="5" placeholder="Напишите слово и его перевод" required></textarea><p class="dialog-note">Отправка пока недоступна.</p><button type="submit" class="primary purple feedback-submit">Отправить</button></form>`);return;}
   if(name==='reset-progress'){await showModal('Сбросить прогресс?',`<p>Игра начнётся с первого уровня и 90 монет. Найденные слова, полученные награды и открытые фоны будут сброшены. Отменить сброс нельзя.</p><div class="modal-buttons">${button('settings','Отмена','secondary')}${button('confirm-reset-progress','Сбросить','reset-progress-button')}</div>`);return;}
-  if(name==='confirm-reset-progress'){element.disabled=true;clearTimeout(completionTimer);clearTimeout(shuffleTimer);clearTimeout(giftTimer);game.reset();await closeModal(true);await navigateView('menu');toast('Прогресс сброшен');return;}
+  if(name==='confirm-reset-progress'){element.disabled=true;clearTimeout(completionTimer);clearTimeout(shuffleTimer);clearTimeout(giftTimer);
+    game.reset();
+    await closeModal(true);
+    await navigateView('menu');
+    toast('Прогресс сброшен');
+    return;
+  }
   if(name==='background'){
     const bg=BACKGROUNDS.find(bg=>bg.id===element.dataset.background);if(!bg)return;
     if(game.ownsBackground(bg.id)){game.setSettings({background:bg.id});applyBackground();updateBackgroundCards();return;}
@@ -283,7 +292,7 @@ async function action(name,element){
     if(result.type!=='purchased'&&result.type!=='owned')return;
     applyBackground();refreshCoinBalances();await showSettings();return;
   }
-  if(name==='toggle'){const setting=element.dataset.setting;game.setSettings({[setting]:!(setting==='backgroundMotion'?game.state.settings[setting]!==false:game.state.settings[setting])});document.body.classList.toggle('no-motion',!game.state.settings.animations);element.setAttribute('aria-checked',String(game.state.settings[setting]));backgroundMotion?.setEnabled(game.state.settings.backgroundMotion!==false&&game.state.settings.animations);music?.setEnabled(game.state.settings.music!==false);return;}
+  if(name==='toggle'){const setting=element.dataset.setting;game.setSettings({[setting]:!(setting==='backgroundMotion'?game.state.settings[setting]!==false:game.state.settings[setting])});document.body.classList.toggle('no-motion',!game.state.settings.animations);element.setAttribute('aria-checked',String(game.state.settings[setting]));backgroundMotion?.setEnabled(game.state.settings.backgroundMotion!==false);music?.setEnabled(game.state.settings.music!==false);return;}
   if(name==='rating'){await showModal('Рейтинг','<p class="rating-placeholder">В разработке</p>');return;}
   if(name==='about'){await showModal(t.about,`<div class="about-stats"><div><strong>${lexicon.dictionary.size.toLocaleString('ru')}</strong><span>${t.dictionaryWords}</span></div><div><strong>∞</strong><span>${t.endless}</span></div></div><p>${t.aboutLicense}</p>${button('attribution',t.attribution,'attribution-button')}<p class="dialog-note">${t.aboutReview}<br><button class="dictionary-feedback-link" data-action="dictionary-feedback">В словарной базе могут отсутствовать некоторые слова. Нашли такие? Сообщите нам.</button></p><div class="dictionary-contacts"><p class="dialog-note">Задать вопрос:</p><div class="dictionary-contact-links"><a href="https://t.me/goinmasss" target="_blank" rel="noopener noreferrer"><img src="./assets/contact-telegram.webp" alt="">Telegram</a><a href="https://vk.ru/luckyanon" target="_blank" rel="noopener noreferrer"><img src="./assets/contact-vk.png" alt="">VK</a></div></div>`);return;}
 }
@@ -301,7 +310,7 @@ function positionBackground(){
 }
 function applyBackground(){
   const bg=availableBackground(game.state.settings.background,game.state.backgrounds.owned)||BACKGROUNDS[0];
-  backgroundLayer.style.backgroundImage=`url("${bg.file}")`;document.body.style.backgroundImage='none';backgroundMotion?.setEnabled(game.state.settings.backgroundMotion!==false&&game.state.settings.animations);
+  backgroundLayer.style.backgroundImage=`url("${bg.file}")`;document.body.style.backgroundImage='none';backgroundMotion?.setEnabled(game.state.settings.backgroundMotion!==false);
   let image=backgroundFrameImages.get(bg.id);
   if(!image){image=new Image();image.onload=()=>{if(backgroundFrameImage===image)positionBackground();};image.src=bg.file;backgroundFrameImages.set(bg.id,image);}
   backgroundFrameImage=image;positionBackground();
@@ -325,6 +334,12 @@ async function boot(){
     music=createMusic();plugins.App?.addListener('appStateChange',({isActive})=>{music.setActive(isActive);if(!isActive)wordAttempt();}).catch(()=>{});
     storage=createStorage(platform.storageAdapter);backgroundMotion=createBackgroundMotion(backgroundLayer,{native:plugins.BackgroundMotion,app:plugins.App});
     const [loadedLexicon,pools,saved]=await Promise.all([loadLexicon('./',globalThis.fetch),fetch('./data/level-pools.json').then(r=>{if(!r.ok)throw new Error('level pools');return r.json();}),storage.load(),loadHardcoreLayoutWasm()]);
+    if (storage.status.readBlocked) {
+      app.setAttribute('aria-busy','false');
+      app.innerHTML = `<div class="loading"><h1>${t.title}</h1><p>Не удалось прочитать сохранение.</p><p class="menu-note">Прогресс не изменён. Повторите загрузку.</p><button class="primary">${t.retry}</button></div>`;
+      app.querySelector('button').addEventListener('click', () => location.reload());
+      return;
+    }
     lexicon=loadedLexicon;poolData=pools;
     const seed=saved?.campaignSeed||campaignSeed();
     let provider=createLevelProvider(pools,lexicon,{seed,...layoutOptionsForSave(saved,pools.generatorVersion)});
@@ -339,32 +354,15 @@ async function boot(){
     const needsWords=migrated.saved?.generatorVersion===6&&(migrated.saved.wordRevision!==provider.wordRevision||(migrated.saved.difficultyRevision||0)!==provider.difficultyRevision);
     const wordsMigrated=needsWords?migrateLocalWords(migrated.saved,createLevelProvider(pools,lexicon,{seed,...layoutOptionsForSave(saved,pools.generatorVersion),includeLocalWords:!!saved?.wordRevision,applyLevelDifficulty:!!saved?.difficultyRevision}),provider):{saved:migrated.saved,changed:false};
     installGame(provider,wordsMigrated.saved);
-    if(restored.changed || migrated.changed || wordsMigrated.changed || saved && saved.layoutVersion!==2)await storage.save(game.snapshot());
+    const changed = restored.changed || migrated.changed || wordsMigrated.changed || game.repairedProgress ||
+      (saved && (saved.layoutVersion !== 2 || saved.orderRevision !== provider.orderRevision));
+    if (changed) await storage.save(game.snapshot());
     plugins.DailyGift?.sync({claimedDay:game.state.dailyGift.lastClaimDay??-1,requestPermission:false}).catch(()=>{});
-    render();if(saved?.version===1){await storage.save(game.snapshot());toast(t.progressUpdated);}else if([2,3].includes(saved?.generatorVersion))await storage.save(game.snapshot());
+    render();
+    if (saved?.version === 1 && !storage.status.error) toast(t.progressUpdated);
     if(!window.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }catch(error){console.error(error);app.setAttribute('aria-busy','false');app.innerHTML=`<div class="loading"><h1>${t.title}</h1><p>${t.loadError}</p><p class="menu-note">${t.loadErrorHelp}</p><button class="primary" onclick="location.reload()">${t.retry}</button></div>`;}
 }
 boot();
 
-
-
-
-
-
-
-
 document.addEventListener('submit',event=>{if(event.target.id!=='dictionary-feedback-form')return;event.preventDefault();toast('Отправка пока недоступна. Текст не отправлен.');});
-
-
-
-
-
-
-
-
-
-
-
-
-

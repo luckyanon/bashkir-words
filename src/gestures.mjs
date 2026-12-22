@@ -3,8 +3,8 @@ export class LetterPath {
   constructor(tiles) { this.tiles = tiles; this.ids = []; }
   visit(id) {
     if (!this.tiles.some(tile => tile.id === id)) return false;
-    if (this.ids.at(-1) === id) return false;
-    if (this.ids.length > 1 && this.ids.at(-2) === id) { this.ids.pop(); return true; }
+    if (this.ids[this.ids.length - 1] === id) return false;
+    if (this.ids.length > 1 && this.ids[this.ids.length - 2] === id) { this.ids.pop(); return true; }
     if (this.ids.includes(id)) return false;
     this.ids.push(id); return true;
   }
@@ -109,4 +109,3 @@ export function bindWheel(wheel, { letters, tiles = letters?.map((letter, id) =>
   paint();
   return { cancel, clear: cancel, submit, path, refresh: paint, dispose: () => { cancel(); cleanups.forEach(fn => fn()); } };
 }
-

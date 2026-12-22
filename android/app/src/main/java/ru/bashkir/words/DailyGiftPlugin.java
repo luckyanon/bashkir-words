@@ -16,8 +16,13 @@ import com.getcapacitor.PermissionState;
     @Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})
 })
 public class DailyGiftPlugin extends Plugin {
+    static long claimedDay(PluginCall call) {
+        // The JS bridge decodes small integer values as Integer, not Long.
+        return call.getData().optLong("claimedDay", -1L);
+    }
+
     @PluginMethod public void sync(PluginCall call) {
-        long day = call.getLong("claimedDay", -1L);
+        long day = claimedDay(call);
         getContext().getSharedPreferences(DailyGiftReceiver.PREFS, 0).edit().putLong("claimedDay", day).apply();
         NotificationManager manager = (NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
         if (manager != null) manager.cancel(DailyGiftReceiver.ID);

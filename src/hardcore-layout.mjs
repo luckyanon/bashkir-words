@@ -15,7 +15,7 @@ export function createHardcoreLayout(source,random){
   }
  }
  function score(placement){
-  const dr=placement.direction==='down'?1:0,dc=1-dr,cells=getWordCells(placement),first=cells[0],last=cells.at(-1);
+  const dr=placement.direction==='down'?1:0,dc=1-dr,cells=getWordCells(placement),first=cells[0],last=cells[cells.length - 1];
   if(board.has(`${first.row-dr},${first.col-dc}`)||board.has(`${last.row+dr},${last.col+dc}`))return null;
   let crossings=0;
   for(const cell of cells){const previous=board.get(cell.key);

@@ -5,7 +5,7 @@ await build({
   root: fileURLToPath(new URL('../',import.meta.url)),
   base: './',
   plugins: [{ name: 'native-entry', transformIndexHtml: { order: 'pre', handler: html => html.replace('./src/main.mjs', './src/native-entry.mjs') } }],
-  build: { outDir: 'dist-android', target: 'es2022', emptyOutDir: true },
+  build: { outDir: 'dist-android', target: 'chrome87', emptyOutDir: true },
 });
 
 await writeRuntimeDictionary(fileURLToPath(new URL('../dist-android/',import.meta.url)));

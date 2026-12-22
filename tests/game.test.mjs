@@ -180,6 +180,21 @@ test('replays and restoring a replay cannot farm level or bonus rewards', () => 
   assert.equal(restored.state.coins, coins);
 });
 
+test('a fully revealed but unregistered victory is recovered exactly once', () => {
+  const game = createGame(levels, lexicon);
+  const saved = game.snapshot();
+  saved.levels[1].revealed = game.getBoard().map(cell => cell.key);
+  saved.levels[1].completed = true;
+  const repaired = createGame(levels, lexicon, saved);
+  assert.equal(repaired.repairedProgress, true);
+  assert.equal(repaired.getLevelState().rewarded, true);
+  assert.equal(repaired.state.coins, INITIAL_COINS + LEVEL_REWARD);
+  const reloaded = createGame(levels, lexicon, repaired.snapshot());
+  assert.equal(reloaded.repairedProgress, false);
+  assert.deepEqual(reloaded.snapshot(), repaired.snapshot());
+  assert.ok(reloaded.startLevel(2));
+});
+
 test('damaged saves reject version, inflated coins, bogus cells/bonuses and forged unlocks', () => {
   assert.equal(createGame(levels, lexicon, { version: 999, coins: 1e12 }).state.coins, INITIAL_COINS);
   const saved = createGame(levels, lexicon).snapshot();
@@ -305,6 +320,41 @@ test('lazy providers restore far progression without generating intervening leve
   assert.equal(game.getLevel(Number.MAX_SAFE_INTEGER), undefined);
   assert.equal(game.startLevel(Infinity), false);
   assert.equal(game.startLevel('invalid'), false);
+});
+
+test('inactive completed boards are verified on access and survive save and eviction', () => {
+  const generated = [];
+  const provider = { seed: 'lazy-history', generatorVersion: 2,
+    getLevel(id) { generated.push(id); return {...levels[0], id}; },
+  };
+  const original = createGame(provider, lexicon);
+  for (let id = 1; id <= 75; id++) {
+    original.submit('АЛА');
+    original.submit('АЛМА');
+    original.submit('БАЛ');
+    assert.ok(original.startLevel(id + 1));
+  }
+  const saved = original.snapshot();
+  assert.equal(Object.keys(saved.levels).length, 64);
+  generated.length = 0;
+  const restored = createGame(provider, lexicon, saved);
+  assert.deepEqual(generated, [1, 76]);
+  assert.deepEqual(restored.snapshot(), saved);
+  assert.equal(JSON.stringify(restored.state), JSON.stringify(saved));
+  assert.deepEqual(generated, [1, 76]);
+  saved.levels[70].revealed.push('invalid');
+  assert.deepEqual(restored.getLevelState(70), original.getLevelState(70));
+  assert.deepEqual(generated, [1, 76, 70]);
+  const withDamage = createGame(provider, lexicon, saved);
+  assert.deepEqual(withDamage.getLevelState(70), original.getLevelState(70));
+  assert.ok(restored.startLevel(1));
+  assert.equal(Object.keys(restored.state.levels).length, 64);
+  assert.equal(restored.state.levels[13], undefined);
+  assert.ok(restored.replay(13));
+  assert.equal(restored.submit('АЛА').reward, 0);
+  restored.reset();
+  assert.deepEqual(Object.keys(restored.state.levels), ['1']);
+  assert.deepEqual(restored.getLevelState(70).solved, []);
 });
 
 test('generator updates retain active legacy boards, hints, rewards and preferences', () => {

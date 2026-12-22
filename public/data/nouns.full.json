@@ -6,7 +6,7 @@
   "partOfSpeech": "noun",
   "selectionPolicy": "Only source-marked noun readings; other parts of speech and their definitions are excluded. Homographs are retained only in the noun reading. Existing single-word/common-noun/modern-spelling filters retained. Academic-only OCR candidates are quarantined.",
   "reuseNotice": "Includes Belemle-derived data with unspecified reuse terms; see ATTRIBUTION.md.",
-  "entryCount": 6488,
+  "entryCount": 6480,
   "entries": [
     {
       "id": "ba-cb5c092c99c8",
@@ -2515,15 +2515,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B0%D2%99%D0%B0%D1%83",
             "senseId": "ba-ru-added-356c6ed2b8aa736d",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Азау",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B0%D2%99%D0%B0%D1%83",
-            "senseId": "ba-ru-added-4311a12da5d30f4d",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -17751,15 +17742,6 @@
             "senseId": "ba-ru-added-e38266bb33f6e2a3",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Асман",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B0%D1%81%D0%BC%D0%B0%D0%BD",
-            "senseId": "ba-ru-added-e667b4539295e2eb",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -31894,15 +31876,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B1%D0%B0%D2%BB%D0%B0%D0%B4%D0%B8%D1%80",
             "senseId": "ba-ru-added-b8e0d6f5c58adba6",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Бахадир",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B1%D0%B0%D2%BB%D0%B0%D0%B4%D0%B8%D1%80",
-            "senseId": "ba-ru-added-2b9cef29a3ea7c7c",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -48054,15 +48027,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B1%D0%BE%D1%81%D1%82%D0%B0%D0%BD",
             "senseId": "ba-ru-added-50fb38caa8410f11",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Бустан",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B1%D0%BE%D1%81%D1%82%D0%B0%D0%BD",
-            "senseId": "ba-ru-added-15e76411ed894f46",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -67887,15 +67851,6 @@
             "senseId": "ba-ru-added-fb66f24a867443f0",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Вагиз",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B2%D3%99%D2%93%D0%B8%D0%B7",
-            "senseId": "ba-ru-added-e1da7bdb3b909cdb",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -72694,15 +72649,6 @@
             "senseId": "ba-ru-added-3963ce12dea74f6d",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "миф. Азазель имя изгнанного из рая ангела",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B0%D0%B7%D0%B0%D0%B7%D0%B8%D0%BB",
-            "senseId": "ba-ru-added-93351256efdcc296",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -72898,15 +72844,6 @@
       ],
       "definitions": {
         "ru": [
-          {
-            "text": "рел. Азраил ангел смерти",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B0%D0%B7%D1%80%D0%B0%D0%B8%D0%BB",
-            "senseId": "ba-ru-added-dda92d68bbd50177",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
           {
             "text": "перен. злодей, изверг, изувер",
             "partOfSpeech": "noun",
@@ -73149,69 +73086,6 @@
         "type": "source_marked_noun",
         "linguistReviewed": false,
         "nounSourceCount": 3
-      }
-    },
-    {
-      "id": "ba-8a958aeab60c",
-      "word": "ғалип",
-      "display": "ҒАЛИП",
-      "length": 5,
-      "signature": "АҒИЛП",
-      "letterCounts": {
-        "Ғ": 1,
-        "А": 1,
-        "Л": 1,
-        "И": 1,
-        "П": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "Галип",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B0%D0%BB%D0%B8%D0%BF",
-            "senseId": "ba-ru-added-4baf5128a7a9cab9",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/5565/",
-          "originalHeadwords": [
-            "ғалип"
-          ],
-          "recordLines": [
-            4331
-          ],
-          "recordIds": [
-            5565
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "tarat-ba-ru",
-          "translationOnly": true,
-          "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B0%D0%BB%D0%B8%D0%BF"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
-        "translationSourceCount": 1
       }
     },
     {
@@ -74242,15 +74116,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B8%D0%B7%D0%B7%D3%99%D1%82",
             "senseId": "ba-ru-added-bc2aaa5b5329aeff",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Гиззат",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D2%93%D0%B8%D0%B7%D0%B7%D3%99%D1%82",
-            "senseId": "ba-ru-added-e75b05664684f4d4",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -97758,15 +97623,6 @@
             "senseId": "ba-ru-added-8918135126da1cc6",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Зульфакар",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B7%D3%A9%D0%BB%D1%84%D3%99%D2%A1%D3%99%D1%80",
-            "senseId": "ba-ru-added-6653c069bbec42d2",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -106641,15 +106497,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B8%D0%BD%D1%81%D0%B0%D1%84",
             "senseId": "ba-ru-added-4926a7aad55136bc",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Инсаф",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%B8%D0%BD%D1%81%D0%B0%D1%84",
-            "senseId": "ba-ru-added-cd872938c5cd6b40",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -141970,15 +141817,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BA%D0%B8%D0%BD%D0%B9%D3%99",
             "senseId": "ba-ru-added-28fc1170f252daf9",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Кинья, Кинзя",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BA%D0%B8%D0%BD%D0%B9%D3%99",
-            "senseId": "ba-ru-added-1202ac7e759c60e3",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -192230,15 +192068,6 @@
       "definitions": {
         "ru": [
           {
-            "text": "Кахкаха",
-            "partOfSpeech": "noun",
-            "sourceId": "academic-05",
-            "pdfPage": 373,
-            "senseId": "ba-ru-added-69781eebdedb9415",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
             "text": "хохот",
             "partOfSpeech": "noun",
             "sourceId": "academic-05",
@@ -230645,69 +230474,6 @@
       }
     },
     {
-      "id": "ba-ee69b47e672c",
-      "word": "ләйсән",
-      "display": "ЛӘЙСӘН",
-      "length": 6,
-      "signature": "ЙЛНСӘӘ",
-      "letterCounts": {
-        "Л": 1,
-        "Ә": 2,
-        "Й": 1,
-        "С": 1,
-        "Н": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "ляйсан",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BB%D3%99%D0%B9%D1%81%D3%99%D0%BD",
-            "senseId": "ba-ru-added-4fe2dfac6a9652c1",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/13731/",
-          "originalHeadwords": [
-            "ләйсән"
-          ],
-          "recordLines": [
-            12497
-          ],
-          "recordIds": [
-            13731
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "tarat-ba-ru",
-          "translationOnly": true,
-          "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BB%D3%99%D0%B9%D1%81%D3%99%D0%BD"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
-        "translationSourceCount": 1
-      }
-    },
-    {
       "id": "ba-48c99f8b7107",
       "word": "ләҡәп",
       "display": "ЛӘҠӘП",
@@ -246612,15 +246378,6 @@
             "senseId": "ba-ru-added-b050c32f90c857d3",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Мадхия",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BC%D3%99%D2%99%D1%85%D0%B8%D3%99",
-            "senseId": "ba-ru-added-a715f9003c954d10",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -257064,15 +256821,6 @@
             "sourceId": "tarat-ba-ru",
             "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BD%D3%99%D2%99%D0%B5%D1%80",
             "senseId": "ba-ru-added-9513c0fbb0b9f59f",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Надир",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D0%BD%D3%99%D2%99%D0%B5%D1%80",
-            "senseId": "ba-ru-added-a02dbab3373c2667",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
           }
@@ -281967,15 +281715,6 @@
             "senseId": "ba-ru-added-7b2fd37f86d240e9",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Ражап",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%80%D3%99%D0%B6%D3%99%D0%BF",
-            "senseId": "ba-ru-added-728f22305843cc70",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -282911,69 +282650,6 @@
         "type": "source_marked_noun",
         "linguistReviewed": false,
         "nounSourceCount": 4
-      }
-    },
-    {
-      "id": "ba-f55091f697e1",
-      "word": "рәхим",
-      "display": "РӘХИМ",
-      "length": 5,
-      "signature": "ИМРХӘ",
-      "letterCounts": {
-        "Р": 1,
-        "Ә": 1,
-        "Х": 1,
-        "И": 1,
-        "М": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "Рахим",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%80%D3%99%D1%85%D0%B8%D0%BC",
-            "senseId": "ba-ru-added-7e0e5a086a6642af",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/17400/",
-          "originalHeadwords": [
-            "рәхим"
-          ],
-          "recordLines": [
-            16166
-          ],
-          "recordIds": [
-            17400
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "tarat-ba-ru",
-          "translationOnly": true,
-          "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%80%D3%99%D1%85%D0%B8%D0%BC"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
-        "translationSourceCount": 1
       }
     },
     {
@@ -308581,69 +308257,6 @@
         "type": "source_marked_noun",
         "linguistReviewed": false,
         "nounSourceCount": 2,
-        "translationSourceCount": 1
-      }
-    },
-    {
-      "id": "ba-0673fc876faa",
-      "word": "сураш",
-      "display": "СУРАШ",
-      "length": 5,
-      "signature": "АРСУШ",
-      "letterCounts": {
-        "С": 1,
-        "У": 1,
-        "Р": 1,
-        "А": 1,
-        "Ш": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "Чураш",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%81%D1%83%D1%80%D0%B0%D1%88",
-            "senseId": "ba-ru-added-35de82df8b7bb530",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/18923/",
-          "originalHeadwords": [
-            "сураш"
-          ],
-          "recordLines": [
-            17689
-          ],
-          "recordIds": [
-            18923
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "tarat-ba-ru",
-          "translationOnly": true,
-          "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%81%D1%83%D1%80%D0%B0%D1%88"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
         "translationSourceCount": 1
       }
     },
@@ -354919,61 +354532,6 @@
       }
     },
     {
-      "id": "ba-b250c146ee7c",
-      "word": "төкләҫ",
-      "display": "ТӨКЛӘҪ",
-      "length": 6,
-      "signature": "КЛӨҪТӘ",
-      "letterCounts": {
-        "Т": 1,
-        "Ө": 1,
-        "К": 1,
-        "Л": 1,
-        "Ә": 1,
-        "Ҫ": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "святой Баба Туклес",
-            "partOfSpeech": "noun",
-            "sourceId": "academic-08",
-            "pdfPage": 433,
-            "senseId": "ba-ru-added-c14db6a9bff758d9",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "academic-08",
-          "relativeOriginal": "../bashkir-dictionaries/sources/academic/volume-08.pdf",
-          "pdfPages": [
-            433
-          ],
-          "partOfSpeech": "noun",
-          "nounMarker": "и.",
-          "evidence": "Explicit noun marker plus exact headword agreement with a digital dictionary"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
-        "translationSourceCount": 1
-      }
-    },
-    {
       "id": "ba-e4e74d580a85",
       "word": "төкө",
       "display": "ТӨКӨ",
@@ -399035,15 +398593,6 @@
             "senseId": "ba-ru-added-a7d87908430ae760",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "фазыл",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%84%D0%B0%D0%B7%D1%8B%D0%BB",
-            "senseId": "ba-ru-added-013ca15c10ab1d7a",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -410415,71 +409964,6 @@
         "linguistReviewed": false,
         "nounSourceCount": 2,
         "translationSourceCount": 2
-      }
-    },
-    {
-      "id": "ba-74e2b3ac6ab2",
-      "word": "хөсәйен",
-      "display": "ХӨСӘЙЕН",
-      "length": 7,
-      "signature": "ЕЙНӨСХӘ",
-      "letterCounts": {
-        "Х": 1,
-        "Ө": 1,
-        "С": 1,
-        "Ә": 1,
-        "Й": 1,
-        "Е": 1,
-        "Н": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "хусаин",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%85%D3%A9%D1%81%D3%99%D0%B9%D0%B5%D0%BD",
-            "senseId": "ba-ru-added-10c01d79e4259f92",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/23816/",
-          "originalHeadwords": [
-            "хөсәйен"
-          ],
-          "recordLines": [
-            22582
-          ],
-          "recordIds": [
-            23816
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "tarat-ba-ru",
-          "translationOnly": true,
-          "url": "https://tarat.ru/ru/targema/search/ba/ru/%D1%85%D3%A9%D1%81%D3%99%D0%B9%D0%B5%D0%BD"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1,
-        "translationSourceCount": 1
       }
     },
     {
@@ -428097,74 +427581,6 @@
           ],
           "recordIds": [
             24578
-          ],
-          "partOfSpeech": "noun"
-        },
-        {
-          "sourceId": "academic-09",
-          "relativeOriginal": "../bashkir-dictionaries/sources/academic/volume-09.pdf",
-          "pdfPages": [
-            555
-          ],
-          "partOfSpeech": "noun",
-          "nounMarker": "и.",
-          "evidence": "Explicit noun marker plus exact headword agreement with a digital dictionary"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": true,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 2,
-        "translationSourceCount": 1
-      }
-    },
-    {
-      "id": "ba-e9ac86f60471",
-      "word": "һомай",
-      "display": "ҺОМАЙ",
-      "length": 5,
-      "signature": "АЙМОҺ",
-      "letterCounts": {
-        "Һ": 1,
-        "О": 1,
-        "М": 1,
-        "А": 1,
-        "Й": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [
-          {
-            "text": "Хумай",
-            "partOfSpeech": "noun",
-            "sourceId": "academic-09",
-            "pdfPage": 555,
-            "senseId": "ba-ru-added-11788a3a041b1ff6",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
-          }
-        ],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/24579/",
-          "originalHeadwords": [
-            "һомай"
-          ],
-          "recordLines": [
-            23344
-          ],
-          "recordIds": [
-            24579
           ],
           "partOfSpeech": "noun"
         },
@@ -474378,15 +473794,6 @@
             "senseId": "ba-ru-added-43fb77dbb5003acf",
             "translationAddedOn": "2026-10-08",
             "validation": "Source-based extraction; not a completed linguistic review"
-          },
-          {
-            "text": "Адиба",
-            "partOfSpeech": "noun",
-            "sourceId": "tarat-ba-ru",
-            "url": "https://tarat.ru/ru/targema/search/ba/ru/%D3%99%D2%99%D0%B8%D0%B1%D3%99",
-            "senseId": "ba-ru-added-d10d2d0a643a331f",
-            "translationAddedOn": "2026-10-08",
-            "validation": "Source-based extraction; not a completed linguistic review"
           }
         ],
         "en": []
@@ -486395,54 +485802,6 @@
       }
     },
     {
-      "id": "ba-7aa0f2fbd356",
-      "word": "ябраил",
-      "display": "ЯБРАИЛ",
-      "length": 6,
-      "signature": "АБИЛРЯ",
-      "letterCounts": {
-        "Я": 1,
-        "Б": 1,
-        "Р": 1,
-        "А": 1,
-        "И": 1,
-        "Л": 1
-      },
-      "partsOfSpeech": [
-        "noun"
-      ],
-      "definitions": {
-        "ru": [],
-        "en": []
-      },
-      "sources": [
-        {
-          "sourceId": "belemle-orthography",
-          "url": "https://belemle.ru/orfograficheskiy-slovar/27450/",
-          "originalHeadwords": [
-            "ябраил"
-          ],
-          "recordLines": [
-            26215
-          ],
-          "recordIds": [
-            27450
-          ],
-          "partOfSpeech": "noun"
-        }
-      ],
-      "eligibility": {
-        "game": true,
-        "target": false,
-        "starter": false
-      },
-      "quality": {
-        "type": "source_marked_noun",
-        "linguistReviewed": false,
-        "nounSourceCount": 1
-      }
-    },
-    {
       "id": "ba-36db5a06a828",
       "word": "ябынса",
       "display": "ЯБЫНСА",
@@ -498254,9 +497613,9 @@
     "removedCount": 1,
     "reason": "Explicit user request; supersedes previous exception for бор"
   },
-  "datasetRevision": "d27580521c9b9ef8",
+  "datasetRevision": "87287db41b1565c7",
   "editorialPolicy": {
-    "revision": "nouns-2026-11-13-review-2",
+    "revision": "nouns-2026-12-22",
     "excludedWords": [
       "АБАЗИН",
       "АБИССИН",
@@ -498367,6 +497726,7 @@
       "ЛАТИН",
       "ЛИТВА",
       "ЛЮТЕРАН",
+      "ЛӘЙСӘН",
       "МАВРИТАН",
       "МАК",
       "МАКАРОН",
@@ -498405,6 +497765,7 @@
       "РЕЦЕПТАР",
       "РУН",
       "РУНА",
+      "РӘХИМ",
       "САМБО",
       "САНА",
       "САНДАЛЫЙ",
@@ -498417,6 +497778,7 @@
       "СЛАВЯН",
       "СЛОВЕН",
       "СПАРТАН",
+      "СУРАШ",
       "СЫУАШ",
       "СҮБӘК",
       "СӘМИТ",
@@ -498430,6 +497792,7 @@
       "ТРУСИК",
       "ТУВА",
       "ТУК",
+      "ТӨКЛӘҪ",
       "ТӨРКИ",
       "ТӨРӨК",
       "ТӨРӨКМӘН",
@@ -498447,6 +497810,7 @@
       "ФРИКАТИВ",
       "ХАЖ",
       "ХРИСТИАН",
+      "ХӨСӘЙЕН",
       "ЦИФР",
       "ЧЕЧЕН",
       "ЧУКОТ",
@@ -498461,9 +497825,11 @@
       "ШПРОТ",
       "ЫШТАН",
       "ЭСТОН",
+      "ЯБРАИЛ",
       "ЯПОН",
       "ЯҠУТ",
       "ЯҢЫЛАР",
+      "ҒАЛИП",
       "ҒӘРӘП",
       "ҠАЗЫЙ",
       "ҠАЛМЫҠ",
@@ -498479,6 +497845,7 @@
       "ҮЗБӘК",
       "ҺАРТ",
       "ҺИНД",
+      "ҺОМАЙ",
       "ҺУН",
       "ҺӘНӘКСЕЛӘР",
       "ҺӨТИМӘРҘӘР",

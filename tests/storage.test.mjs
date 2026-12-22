@@ -26,6 +26,62 @@ test('corrupt, huge and unsupported save payloads safely return null', async () 
   }
 });
 
+test('a failed Preferences read blocks queued and subsequent saves until recovery', async () => {
+  const prior = JSON.stringify(save(250));
+  const values = new Map([[STORAGE_KEY, prior]]);
+  let first = true;
+  const storage = createStorage(createCapacitorStorageAdapter({
+    async get({key}) {
+      if (first) { first = false; throw new Error('Temporary read failure'); }
+      return {value: values.get(key) ?? null};
+    },
+    async set({key, value}) { values.set(key, value); },
+    async remove({key}) { values.delete(key); },
+  }));
+  const results = await Promise.all([storage.load(), storage.save(save(90))]);
+  assert.deepEqual(results, [null, false]);
+  assert.equal(storage.status.readBlocked, true);
+  assert.equal(await storage.save(save(190)), false);
+  assert.equal(values.get(STORAGE_KEY), prior);
+  assert.deepEqual(await storage.load(), save(250));
+  assert.equal(storage.status.readBlocked, false);
+  assert.equal(await storage.save(save(255)), true);
+  assert.deepEqual(await storage.load(), save(255));
+});
+
+test('invalid or newer saves survive write attempts, even without an explicit load', async () => {
+  for (const raw of ['{', '{"version":3,"levels":{}}', '{"version":2,"levels":{},"generatorVersion":7}']) {
+    let value = raw;
+    const storage = createStorage({
+      get: async () => value,
+      set: async (_, next) => { value = next; },
+      remove: async () => { value = null; },
+    });
+    assert.equal(await storage.save(save(90)), false);
+    assert.equal(await storage.load(), null);
+    assert.equal(storage.status.readBlocked, true);
+    assert.equal(await storage.save(save(90)), false);
+    assert.equal(value, raw);
+    assert.equal(await storage.clear(), true);
+    assert.equal(await storage.save(save(90)), true);
+  }
+});
+
+test('a temporary browser read failure does not switch a persistent save to memory', async () => {
+  let blocked = true;
+  const storage = createStorage(createWebStorageAdapter({
+    getItem() {
+      if (blocked) throw new Error('Unavailable');
+      return JSON.stringify(save(95));
+    },
+  }));
+  assert.equal(await storage.load(), null);
+  assert.equal(storage.status.readBlocked, true);
+  blocked = false;
+  assert.deepEqual(await storage.load(), save(95));
+  assert.equal(storage.status.readBlocked, false);
+});
+
 test('asynchronous native saves are serialized so newer progress wins', async () => {
   let stored;
   const writes = [];

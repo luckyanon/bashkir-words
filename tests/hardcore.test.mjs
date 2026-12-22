@@ -125,6 +125,28 @@ test('hardcore pays the exact completion formula once, preserves saves, and bloc
  assert.equal(createGame(normal,lexicon,restored.snapshot(),{hardcoreSource:hardcore}).state.coins,saved.coins);
 });
 
+test('a late bonus cannot change the paid result while the victory animation runs', () => {
+  const {normal, hardcore} = engines('hardcore-economy');
+  const game = createGame(normal, lexicon, null, {hardcoreSource: hardcore});
+  game.setMode('hardcore');
+  for (let i=0; i<20 && !game.getCurrentLevel().bonusWords.length; i++) game.regenerateHardcore();
+  const level = game.getCurrentLevel();
+  assert.ok(level.bonusWords.length);
+  for (const {word} of level.words) game.submit(word);
+  const paid = game.snapshot();
+  assert.ok(paid.hardcore.progress.rewarded);
+  assert.equal(game.submit(level.bonusWords[0]).type, 'complete');
+  assert.deepEqual(game.snapshot(), paid);
+  const stuck = structuredClone(paid);
+  stuck.hardcore.progress.rewarded = false;
+  stuck.hardcore.completedCount = 0;
+  stuck.coins -= stuck.hardcore.rewardCoins;
+  stuck.hardcore.rewardCoins = 0;
+  const restored = createGame(normal, lexicon, stuck, {hardcoreSource: hardcore});
+  assert.ok(restored.repairedProgress);
+  assert.deepEqual(restored.snapshot(), paid);
+});
+
 test('old hardcore saves retain their balance and paid status; only future words and completions use new rewards',()=>{
  const {normal,hardcore}=engines('hardcore-reward-migration'),game=createGame(normal,lexicon,null,{hardcoreSource:hardcore});game.setMode('hardcore');
  for(const target of game.getCurrentLevel().words)game.submit(target.word);

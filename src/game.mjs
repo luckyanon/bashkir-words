@@ -47,7 +47,7 @@ function normalizeRanges(value, hasLevel) {
     .map(([first, last]) => [Number(first), Number(last)]).sort((a, b) => a[0] - b[0]);
   const merged = [];
   for (const range of ranges) {
-    const previous = merged.at(-1);
+    const previous = merged[merged.length - 1];
     if (previous && range[0] <= previous[1] + 1) previous[1] = Math.max(previous[1], range[1]);
     else merged.push(range);
   }
@@ -60,19 +60,33 @@ function insertRange(ranges, id) {
 }
 
 export function classicBonusWords(level, lexicon) {
-  const bonuses=unique((level.bonusWords||[]).map(normalizeWord));
-  if(level.generatorVersion>=6 && level.mode!=='hardcore'){
-    const targets=new Set(level.words.map(item=>item.word));
-    const extras=lexicon.findWords(level.letters,{minLength:level.minWordLength,targetsOnly:true}).filter(word=>lexicon.isTargetCandidate(word)&&!targets.has(word)&&!bonuses.includes(word));
-    while(bonuses.length<3)bonuses.push(null);
-    bonuses.push(...extras);
+  const bonuses = unique((level.bonusWords || []).map(normalizeWord));
+  if (!(level.generatorVersion >= 6) || level.mode === 'hardcore') return bonuses;
+  const existing = new Set([...level.words.map(item => item.word), ...bonuses]);
+  // Keep the original three slots and all translated extras in their old order.
+  while (bonuses.length < 3) bonuses.push(null);
+  const extended = level.orderRevision === 2;
+  const untranslated = [];
+  for (const word of lexicon.findWords(level.letters, {minLength: level.minWordLength, targetsOnly: !extended})) {
+    if (existing.has(word)) continue;
+    if (lexicon.isTargetCandidate(word)) bonuses.push(word);
+    else if (extended) untranslated.push(word);
   }
+  bonuses.push(...untranslated);
   return bonuses;
 }
 export function alignBonusWords(previous, current) {
   const available = new Set(current.filter(Boolean));
   return [...previous.map(word => available.has(word) ? word : null),
     ...current.filter(word => word && !previous.includes(word))];
+}
+// An old dictionary could drop a word and assign a second slot when it returned.
+function bonusPaid(state, meta, word) {
+  return meta.bonuses.some((candidate, index) => candidate === word && contains(state.bonusRanges[index], meta.id));
+}
+function paidBonuses(state, meta) {
+  if (!state.bonusRanges.some(ranges => contains(ranges, meta.id))) return [];
+  return unique(meta.bonuses.filter((word, index) => word && contains(state.bonusRanges[index], meta.id)));
 }
 function prepareSource(levelSource, lexicon) {
   const finite = Array.isArray(levelSource);
@@ -93,20 +107,25 @@ function prepareSource(levelSource, lexicon) {
     const report = validateLevel(level, lexicon);
     if (!report.valid) throw new TypeError(`Invalid level ${id}: ${report.errors.join('; ')}`);
     const words = level.words.map(placement => ({ word: normalizeWord(placement.word), keys: getWordCells(placement).map(cell => cell.key) }));
-    let bonuses = unique((Array.isArray(level.bonusWords) ? level.bonusWords : []).map(normalizeWord));
+    const bonuses = unique((Array.isArray(level.bonusWords) ? level.bonusWords : []).map(normalizeWord));
     const excludedLengths = Number(level.generatorVersion) >= 3 ? level.excludedWordLengths || (level.letters.length >= 7 ? [2, 3] : level.letters.length === 6 ? [2] : []) : [];
     if (bonuses.length > 3 || bonuses.some(word => !lexicon.hasWord(word) || !lexicon.canBuild(word, level.letters)
       || excludedLengths.includes([...word].length) || words.some(target => target.word === word))) {
       throw new TypeError(`Invalid bonus words in level ${id}`);
     }
-    bonuses=classicBonusWords(level,lexicon);
-    // Preserve old slot identities, including removed words as empty slots.
-    // The old ledger remains compact and no migrated bonus can pay twice.
-    if(levelSource.legacyBonusWords){
-      const previous=levelSource.legacyBonusWords(id);
-      if(previous)bonuses=alignBonusWords(previous,bonuses);
-    }
-    const meta = { id, level, board: report.cells || buildBoard(level), words, bonuses, excludedLengths };
+    // Most completed boards have no bonuses. Only reconstruct their historical
+    // slot list when a bonus is read, submitted or checked against the ledger.
+    let slots;
+    const meta = {
+      id, level, board: report.cells || buildBoard(level), words, excludedLengths,
+      get bonuses() {
+        if (slots) return slots;
+        const current = classicBonusWords(level, lexicon);
+        const previous = levelSource.legacyBonusWords?.(id);
+        slots = previous ? alignBonusWords(previous, current) : current;
+        return slots;
+      },
+    };
     cache.set(id, meta);
     if (cache.size > RECENT_LEVEL_LIMIT) cache.delete(cache.keys().next().value);
     return meta;
@@ -124,6 +143,8 @@ function prepareSource(levelSource, lexicon) {
   const nextId = id => finite ? ids[ids.indexOf(id) + 1] : id < MAX_LEVEL_ID ? id + 1 : undefined;
   getMeta(firstId);
   return { getMeta, hasLevel, firstId, reachable, canStart, nextId, ids,
+    hardcoreRack: levelSource.hardcoreRack,
+    orderRevision: levelSource.orderRevision, legacyOrderThroughLevel: safeCount(levelSource.legacyOrderThroughLevel),
     bonusLayouts:clone(levelSource.bonusLayouts||[]),bonusLayoutThroughLevel:safeCount(levelSource.bonusLayoutThroughLevel),bonusSlotLimit:Math.max(3,(lexicon.dictionary?.size||lexicon.targetWords?.length||3)*2),rulesRevision:Number(levelSource.rulesRevision||0),seed: String(levelSource.seed ?? 'legacy-array'), generatorVersion: Number(levelSource.generatorVersion ?? 1),
     legacyThroughLevel: safeCount(levelSource.legacyThroughLevel), legacyV3ThroughLevel: safeCount(levelSource.legacyV3ThroughLevel),
     layoutVersion:Number(levelSource.layoutVersion ?? 1), legacyLayoutThroughLevel:safeCount(levelSource.legacyLayoutThroughLevel),datasetRevision:String(levelSource.datasetRevision||""),difficultyRevision:Number(levelSource.difficultyRevision||0),wordRevision:Number(levelSource.wordRevision||0) };
@@ -147,6 +168,15 @@ function deriveLevel(meta, candidate, rewarded) {
   return { revealed, solved, bonus, foundOrder: orderedFoundWords(candidate, solved, bonus), completed: solved.length === meta.words.length, rewarded };
 }
 
+function restoreClassicLevel(state, meta, candidate) {
+  const progress = deriveLevel(meta, candidate, contains(state.completedRanges, meta.id));
+  progress.bonus = candidate
+    ? progress.bonus.filter(word => bonusPaid(state, meta, word))
+    : paidBonuses(state, meta);
+  progress.foundOrder = orderedFoundWords(progress);
+  return progress;
+}
+
 function attachCompatibility(state, source) {
   // These bounded views support small existing integrations; use maxUnlocked for navigation.
   Object.defineProperties(state, {
@@ -154,14 +184,14 @@ function attachCompatibility(state, source) {
       Array.from({ length: Math.min(state.maxUnlocked, 256) }, (_, index) => Math.max(1, state.maxUnlocked - 255) + index) },
     bonusRewards: { configurable: true, get: () => Object.keys(state.levels).flatMap(id => {
       const meta = source.getMeta(id);
-      return meta.bonuses.filter((word, index) => word&&contains(state.bonusRanges[index], Number(id))).map(word => `${id}:${word}`);
+      return paidBonuses(state, meta).map(word => `${id}:${word}`);
     }) },
     hintLedger: { configurable: true, get: () => [] },
   });
   return state;
 }
 
-function sanitizePrepared(source, saved, hardcoreSource) {
+function sanitizePrepared(source, saved, hardcoreSource, deferred) {
   const state = {
     version: SAVE_VERSION, campaignSeed: source.seed, generatorVersion: source.generatorVersion,
     currentLevel: source.firstId, maxUnlocked: source.firstId, coins: INITIAL_COINS,
@@ -173,6 +203,10 @@ function sanitizePrepared(source, saved, hardcoreSource) {
   if (source.generatorVersion >= 3) state.legacyThroughLevel = source.legacyThroughLevel;
   if (source.generatorVersion >= 4) state.legacyV3ThroughLevel = source.legacyV3ThroughLevel;
   if(source.generatorVersion>=6){state.layoutVersion=source.layoutVersion;state.legacyLayoutThroughLevel=source.legacyLayoutThroughLevel;state.datasetRevision=source.datasetRevision;state.wordRevision=source.wordRevision;state.difficultyRevision=source.difficultyRevision;}
+  if (source.orderRevision === 2) {
+    state.orderRevision = source.orderRevision;
+    state.legacyOrderThroughLevel = source.legacyOrderThroughLevel;
+  }
   if(source.bonusLayoutThroughLevel)state.bonusLayoutThroughLevel=source.bonusLayoutThroughLevel;
   if(source.bonusLayouts.length)state.bonusLayouts=clone(source.bonusLayouts);
   const valid = object(saved) && object(saved.levels) && (saved.version === SAVE_VERSION || saved.version === 1);
@@ -217,6 +251,9 @@ function sanitizePrepared(source, saved, hardcoreSource) {
     if(hardcoreSource && object(saved.hardcore)){
       const old=saved.hardcore,h=state.hardcore;
       h.currentLevel=validId(old.currentLevel)?Number(old.currentLevel):1;
+      if (hardcoreSource.hardcoreRack?.id === h.currentLevel) {
+        h.rackOverride = {...hardcoreSource.hardcoreRack};
+      }
       h.completedCount=Math.min(h.currentLevel,safeCount(old.completedCount));
       h.bonusCount=Math.min(h.currentLevel*3,safeCount(old.bonusCount));
       h.legacyCompletedCount=old.rewardRevision>=1?Math.min(h.completedCount,safeCount(old.legacyCompletedCount)):h.completedCount;
@@ -224,7 +261,8 @@ function sanitizePrepared(source, saved, hardcoreSource) {
       h.wordCount=old.rewardRevision>=1?Math.min(capped(h.currentLevel*source.bonusSlotLimit),safeCount(old.wordCount)):0;
       const meta=hardcoreSource.getMeta(h.currentLevel);
       let progress=old.progress;
-      if(old.datasetRevision!==source.datasetRevision||old.rulesRevision!==hardcoreSource.rulesRevision){
+      if (old.datasetRevision !== source.datasetRevision || old.rulesRevision !== hardcoreSource.rulesRevision ||
+          (old.rackOverride && !h.rackOverride)) {
         const solved=new Set(Array.isArray(progress?.solved)?progress.solved:[]),revealed=new Set();
         for(const word of meta.words)if(solved.has(word.word))word.keys.forEach(key=>revealed.add(key));
         progress={...progress,revealed:[...revealed]};
@@ -261,10 +299,16 @@ function sanitizePrepared(source, saved, hardcoreSource) {
       .slice(-(RECENT_LEVEL_LIMIT - 1));
     savedIds.push(String(state.currentLevel));
     for (const id of savedIds) {
-      const meta = source.getMeta(id);
-      state.levels[id] = deriveLevel(meta, saved.levels[id], contains(state.completedRanges, Number(id)));
-      state.levels[id].bonus = state.levels[id].bonus.filter(word => contains(state.bonusRanges[meta.bonuses.indexOf(word)], Number(id)));
-      state.levels[id].foundOrder = orderedFoundWords(state.levels[id]);
+      const candidate = saved.levels[id];
+      // Completed boards are a bounded replay cache. Access validates their
+      // coordinates and bonus history before use. The economy uses only ledgers.
+      if (deferred && Number(id) !== state.currentLevel && candidate?.completed &&
+          candidate.rewarded && candidate.solved?.length && contains(state.completedRanges, Number(id))) {
+        state.levels[id] = clone(candidate);
+        deferred.add(Number(id));
+      } else {
+        state.levels[id] = restoreClassicLevel(state, source.getMeta(id), candidate);
+      }
     }
     state.economy.rewardRevision=2;
     state.economy.legacyClassicCompletions=Math.min(count(state.completedRanges)-state.economy.completedBaseline,saved.economy?.rewardRevision===2?safeCount(saved.economy.legacyClassicCompletions):count(state.completedRanges)-state.economy.completedBaseline);
@@ -279,11 +323,39 @@ function sanitizePrepared(source, saved, hardcoreSource) {
 
 export function sanitizeGameState(levelSource, lexicon, saved) { return sanitizePrepared(prepareSource(levelSource, lexicon), saved); }
 
+function settleCompletion(state, source, meta, progress, hardcore = false) {
+  if (!progress.completed || progress.rewarded) return 0;
+  let reward;
+  if (hardcore) {
+    const h = state.hardcore;
+    reward = hardcoreCompletionReward(meta.words.length, progress.bonus.length);
+    h.completedCount++;
+    h.rewardCoins = capped(h.rewardCoins + reward);
+  } else {
+    reward = contains(state.completedRanges, meta.id) ? 0 : LEVEL_REWARD;
+    insertRange(state.completedRanges, meta.id);
+    state.maxUnlocked = source.reachable(state.completedRanges);
+  }
+  progress.rewarded = true;
+  state.coins = capped(state.coins + reward);
+  return reward;
+}
+
 /** Browser-independent rules; a provider generates only levels actually opened. */
 export function createGame(levelSource, lexicon, savedState = null, options = {}) {
-  const source = prepareSource(levelSource, lexicon);
-  const hardcoreSource=options.hardcoreSource?prepareSource(options.hardcoreSource,lexicon):null;
-  let state = sanitizePrepared(source, savedState,hardcoreSource);
+  let source = prepareSource(levelSource, lexicon);
+  let hard = options.hardcoreSource;
+  if (hard?.hardcoreRack && hard.hardcoreRack.id !== savedState?.hardcore?.currentLevel) {
+    hard = hard.withoutHardcoreRack();
+  }
+  let hardcoreSource = hard ? prepareSource(hard, lexicon) : null;
+  const deferred = new Set();
+  let state = sanitizePrepared(source, savedState, hardcoreSource, deferred);
+  // Some older migrations revealed the entire board without recording victory.
+  // Completion here was derived from real cells, independently of saved flags.
+  const classicRepair = settleCompletion(state, source, source.getMeta(state.currentLevel), state.levels[state.currentLevel]);
+  const hardcoreRepair = hardcoreSource && settleCompletion(state, source,
+    hardcoreSource.getMeta(state.hardcore.currentLevel), state.hardcore.progress, true);
   const isHardcore=()=>!!hardcoreSource&&state.mode==='hardcore';
   let rack = [...getMeta().level.letters];
   const visits = new Map(Object.keys(state.levels).map(id => [Number(id), true]));
@@ -294,17 +366,15 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
     const meta = getMeta(id);
     if (!meta) return undefined;
     if (!source.canStart(meta.id, state.maxUnlocked)) return emptyLevel();
-    if (!state.levels[meta.id]) {
-      state.levels[meta.id] = deriveLevel(meta, null, contains(state.completedRanges, meta.id));
-      state.levels[meta.id].bonus = meta.bonuses.filter((word, index) => word&&contains(state.bonusRanges[index], meta.id));
-      state.levels[meta.id].foundOrder = orderedFoundWords(state.levels[meta.id]);
+    if (deferred.delete(meta.id) || !state.levels[meta.id]) {
+      state.levels[meta.id] = restoreClassicLevel(state, meta, state.levels[meta.id]);
     }
     visits.delete(meta.id); visits.set(meta.id, true);
     while (visits.size > RECENT_LEVEL_LIMIT) {
       const old = visits.keys().next().value;
       visits.delete(old);
       if (old === state.currentLevel) visits.set(old, true);
-      else delete state.levels[old];
+      else { delete state.levels[old]; deferred.delete(old); }
     }
     return state.levels[meta.id];
   }
@@ -320,20 +390,12 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
     progress.foundOrder = [...previousOrder, ...newlySolved.filter(word => word !== submittedWord),
       ...(newlySolved.includes(submittedWord) ? [submittedWord] : [])];
     progress.completed = progress.solved.length === meta.words.length;
-    let completionReward = 0;
+    const completionReward = settleCompletion(state, source, meta, progress, isHardcore());
     if(isHardcore()){
       const h=state.hardcore,paid=new Set(h.rewardedWords),unpaid=newlySolved.filter(word=>!paid.has(word));
       const reward=unpaid.length*HARDCORE_WORD_REWARD;h.wordCount=capped(h.wordCount+unpaid.length);h.rewardedWords.push(...unpaid);state.coins=capped(state.coins+reward);
-      if(progress.completed&&!progress.rewarded){h.completedCount++;completionReward=hardcoreCompletionReward(meta.words.length,progress.bonus.length);h.rewardCoins=capped(h.rewardCoins+completionReward);state.coins=capped(state.coins+completionReward);progress.rewarded=true;}
       return {newlySolved,completed:progress.completed,completionReward,reward};
     }
-    if (progress.completed && !contains(state.completedRanges, meta.id)) {
-      insertRange(state.completedRanges, meta.id);
-      state.coins = capped(state.coins + LEVEL_REWARD);
-      completionReward = LEVEL_REWARD;
-    }
-    progress.rewarded = contains(state.completedRanges, meta.id);
-    state.maxUnlocked = source.reachable(state.completedRanges);
     return { newlySolved, completed: progress.completed, completionReward };
   }
   function startLevel(id) {
@@ -357,6 +419,7 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
     if (!lexicon.hasWord(word)) return { type: 'invalid', word, reward: 0 };
     if (!lexicon.canBuild(word, meta.level.letters)) return { type: 'unbuildable', word, reward: 0 };
     if (progress.solved.includes(word) || progress.bonus.includes(word)) return { type: 'repeat', word, bonus:progress.bonus.includes(word), reward: 0, completed: progress.completed };
+    if (isHardcore() && progress.completed) return { type: 'complete', word, reward: 0, completed: true };
     const target = meta.words.find(item => item.word === word);
     if (target) {
       progress.revealed = unique([...progress.revealed, ...target.keys]);
@@ -368,7 +431,7 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
     progress.bonus.push(word);
     progress.foundOrder.push(word);
     if(isHardcore())state.hardcore.bonusCount++;
-    const reward = isHardcore()?HARDCORE_WORD_REWARD:contains(state.bonusRanges[bonusIndex], meta.id) ? 0 : BONUS_REWARD;
+    const reward = isHardcore() ? HARDCORE_WORD_REWARD : bonusPaid(state, meta, word) ? 0 : BONUS_REWARD;
     if (reward) { if(!isHardcore()){while(state.bonusRanges.length<=bonusIndex)state.bonusRanges.push([]);insertRange(state.bonusRanges[bonusIndex], meta.id);} state.coins = capped(state.coins + reward); }
     emit();
     return { type: 'bonus', word, reward, completed: progress.completed, newlySolved: [], completionReward: 0 };
@@ -431,6 +494,9 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
     return { type: 'gift', reward: DAILY_GIFT_REWARD };
   }
   function reset() {
+    deferred.clear();
+    if (levelSource.freshCampaign) source = prepareSource(levelSource.freshCampaign(), lexicon);
+    if (hardcoreSource?.hardcoreRack) hardcoreSource = prepareSource(hard.withoutHardcoreRack(), lexicon);
     const settings = { ...state.settings };
     state = sanitizePrepared(source, null,hardcoreSource); state.settings = settings;if(!availableBackground(settings.background,state.backgrounds.owned))delete state.settings.background; visits.clear();
     visits.set(state.currentLevel, true); rack = [...getMeta().level.letters]; emit();
@@ -447,10 +513,15 @@ export function createGame(levelSource, lexicon, savedState = null, options = {}
   function regenerateHardcore(){
     if(!isHardcore()||state.hardcore.currentLevel>=MAX_LEVEL_ID)return false;
     const previous=[...getMeta().level.letters].sort().join('');let attempts=0;
+    if (hardcoreSource.hardcoreRack) {
+      hardcoreSource = prepareSource(hard.withoutHardcoreRack(), lexicon);
+      delete state.hardcore.rackOverride;
+    }
     do{state.hardcore.currentLevel++;attempts++;}while(state.hardcore.currentLevel<MAX_LEVEL_ID&&attempts<20&&[...getMeta().level.letters].sort().join('')===previous);
     state.hardcore.progress=emptyLevel();state.hardcore.rewardedWords=[];rack=[...getMeta().level.letters];emit();return true;
   }
   return {
+    repairedProgress: Boolean(classicRepair || hardcoreRepair),
     ownsBackground:id=>!!availableBackground(id,state.backgrounds.owned),
     purchaseBackground(id){
       const bg=BACKGROUNDS.find(item=>item.id===id);

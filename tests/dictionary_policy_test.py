@@ -8,6 +8,30 @@ from dictionary_policy import apply_policy, is_abbreviation, POLICY, EXCLUDED
 
 
 class DictionaryPolicyTest(unittest.TestCase):
+    def test_remove_names_and_preserve_common_noun_senses(self):
+        names = {'ҒАЛИП', 'ЛӘЙСӘН', 'РӘХИМ', 'СУРАШ', 'ТӨКЛӘҪ', 'ХӨСӘЙЕН', 'ҺОМАЙ', 'ЯБРАИЛ'}
+        self.assertEqual(set(POLICY['excludedNames']), names)
+        entries = [{'display': word, 'definitions': {'ru': []}} for word in sorted(names)]
+        kinya = {'display': 'КИНЙӘ', 'definitions': {
+            'ru': [{'text': 'младший из детей'}, {'text': 'Кинья, Кинзя'}],
+            'en': [{'text': 'lastborn'}]}}
+        entries.extend([kinya, {'display': 'ИНСАФ', 'definitions': {'ru': [
+            {'text': 'Инсаф'}, {'text': 'справедливость'}]}},
+            {'display': 'СУЛПАН', 'definitions': {'ru': [{'text': 'Венера'}]}}])
+        raw = {'starterWords': ['ҒАЛИП', 'КИНЙӘ', 'ИНСАФ']}
+        full = {'entries': entries}
+        apply_policy(raw, full)
+        self.assertTrue(names.isdisjoint(raw['words']))
+        self.assertEqual(raw['starterWords'], ['КИНЙӘ', 'ИНСАФ'])
+        self.assertEqual(set(raw['targetWords']), {'КИНЙӘ', 'ИНСАФ', 'СУЛПАН', 'ҠАЙСЫ'})
+        kept = {e['display']: e['definitions'] for e in full['entries']}
+        self.assertEqual(kept['КИНЙӘ'], {'ru': [{'text': 'младший из детей'}],
+                                         'en': [{'text': 'lastborn'}]})
+        self.assertEqual(kept['ИНСАФ']['ru'], [{'text': 'справедливость'}])
+        snapshot = copy.deepcopy((raw, full))
+        apply_policy(raw, full)
+        self.assertEqual((raw, full), snapshot)
+
     def test_import_removes_abbreviations_and_restores_qaysy_idempotently(self):
         entries = [{'display': word, 'definitions': {'ru': [{'text': text}]}}
                    for word, text in [('КГ', 'килограмм'), ('МӘК', 'мак'), ('ГЕР', 'гиря'),

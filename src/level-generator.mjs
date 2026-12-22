@@ -51,7 +51,7 @@ function crossingFits(placement, board) {
   const dr = placement.direction === 'down' ? 1 : 0;
   const dc = placement.direction === 'across' ? 1 : 0;
   const first = cells[0];
-  const last = cells.at(-1);
+  const last = cells[cells.length - 1];
   if (board.has(`${first.row - dr},${first.col - dc}`) || board.has(`${last.row + dr},${last.col + dc}`)) return false;
   let intersections = 0;
   for (const cell of cells) {
@@ -162,7 +162,7 @@ function compactCrossing(placement, board) {
   const dr = placement.direction === 'down' ? 1 : 0;
   const dc = placement.direction === 'across' ? 1 : 0;
   const first = cells[0];
-  const last = cells.at(-1);
+  const last = cells[cells.length - 1];
   if (board.has(`${first.row - dr},${first.col - dc}`) || board.has(`${last.row + dr},${last.col + dc}`)) return null;
   let intersections = 0;
   for (const cell of cells) {
@@ -260,18 +260,126 @@ export function getRackCategory(id, seed='bashkir-words') {
   return shuffle(sizes,randomSource(`${seed}:sizes:2:${sizes.join(',')}:${block}`))[(id-1)%sizes.length];
 }
 
-/** Only sourced nouns, with a deterministic probability deck and stage limits. */
-export function createLevelProvider(poolData, lexicon, {
-  seed = 'bashkir-words', generatorVersion = poolData?.generatorVersion,
-  layoutVersion = 2, legacyLayoutThroughLevel = 0, includeLocalWords = true, applyLevelDifficulty = true, hardcore = false,
+/** The historical reward ledger needs the same target list without laying out a grid. */
+export function classicTargets(pool, lexicon) {
+  const additions = (lexicon.additionalWords || []).filter(word =>
+    word.length >= pool.minWordLength && lexicon.canBuild(word, pool.letters) &&
+    !pool.words.some(entry => entry.word === word));
+  if (!additions.length) return pool.words;
+  return [
+    ...pool.words.filter(entry => entry.word.length === pool.letters.length),
+    ...additions.map(word => ({word, entryId: lexicon.getEntry(word).id})),
+    ...pool.words.filter(entry => entry.word.length !== pool.letters.length),
+  ].slice(0, 12);
+}
+
+// Ten reviews in a hundred. Each revisits a different rack after 29 levels.
+// The gap is not divisible by seven, so a review never points at another review.
+function reviewSource(id) {
+  const position = (id - 1) % 100 + 1;
+  return position >= 34 && (position - 34) % 7 === 0 ? id - 29 : id;
+}
+
+export function createClassicPoolSelector(poolData, {
+  seed = 'bashkir-words', applyLevelDifficulty = true, legacyOrderThroughLevel = 0,
 } = {}) {
-  if (![1, 2].includes(layoutVersion)) throw new RangeError('Unsupported layout version');
-  if (!Number.isSafeInteger(legacyLayoutThroughLevel) || legacyLayoutThroughLevel < 0) throw new RangeError('Legacy layout boundary must be a nonnegative safe integer');
-  if(generatorVersion!==6 || poolData?.schemaVersion!=='6.0.0' || poolData.partOfSpeech!=='noun' || !Number.isSafeInteger(poolData.maxWordLength) || poolData.maxWordLength<9 || poolData.maxWordLength>12 || !poolData.pools?.length)throw new TypeError('Expected noun level pools');
-  const dictionary = lexicon?.dictionary || (typeof lexicon?.hasWord === 'function' ? lexicon : createDictionary(lexicon));
-  const pools = poolData.pools;
-  const groups = new Map(Array.from({length:10},(_,i)=>[i+3,[]]));
-  for (const [index, pool] of pools.entries()) {
+  const groups = new Map();
+  for (const pool of poolData.pools) {
+    const size = pool.letters.length;
+    if (!groups.has(size)) groups.set(size, []);
+    groups.get(size).push(pool);
+  }
+  const sizes = [...groups.keys()].sort((a,b) => a - b);
+  const oldOrder = poolData.orderRevision !== 2 || !applyLevelDifficulty;
+  const decks = new Map();
+
+  function legacyPick(id) {
+    const {category, block} = draw(id);
+    const group = groups.get(category);
+    const gaps = poolData.legacyRackGaps?.[category] || [];
+    const count = group.length + gaps.length;
+    const key = category + ':' + Math.floor(block / count);
+    if (!decks.has(key)) {
+      if (decks.size >= 24) decks.clear();
+      // Retain the indices of other racks when a dictionary update removes a rack.
+      const slots = [...group];
+      for (const index of gaps) slots.splice(index, 0, group[index % group.length]);
+      decks.set(key, shuffle(slots, randomSource(seed + ':pools:2:' + key)));
+    }
+    return decks.get(key)[block % count];
+  }
+
+  const freshDecks = new Map();
+  function pick(category, index) {
+    if (!freshDecks.has(category)) {
+      const deck = shuffle(groups.get(category), randomSource(seed + ':pools:2:' + category + ':0'));
+      // When upgrading an advanced campaign, avoid a second copy of the last rack.
+      if (legacyOrderThroughLevel > 0) {
+        const recent = new Set();
+        for (let i = 0; i < Math.min(29, legacyOrderThroughLevel); i++) recent.add(legacyPick(legacyOrderThroughLevel - i));
+        deck.sort((a, b) => Number(recent.has(a)) - Number(recent.has(b)));
+      }
+      freshDecks.set(category, deck);
+    }
+    const deck = freshDecks.get(category);
+    return deck[index % deck.length];
+  }
+
+  function draw(id) {
+    const allowed = applyLevelDifficulty
+      ? rackSizesForLevel(id, poolData.maxWordLength).filter(size => groups.has(size))
+      : sizes;
+    if (!allowed.length) throw new TypeError('No racks satisfy the stage and minimum eight targets');
+    const block = Math.floor((id - 1) / allowed.length);
+    const order = shuffle(allowed, randomSource(seed + ':sizes:2:' + allowed.join(',') + ':' + block));
+    return {category: order[(id - 1) % allowed.length], block};
+  }
+
+  // Count each size independently while the difficulty limits change. After
+  // level 100 all sizes are available, so even a distant ID takes constant time.
+  const next = new Map(sizes.map(size => [size, 0]));
+  const prefix = [];
+  function extendPrefix(through) {
+    while (prefix.length < through) {
+      const id = prefix.length + 1;
+      if (id <= legacyOrderThroughLevel) {
+        prefix.push(legacyPick(id));
+        continue;
+      }
+      const source = reviewSource(id);
+      if (source !== id && source > legacyOrderThroughLevel) {
+        prefix.push(prefix[source - 1]);
+        continue;
+      }
+      const {category} = draw(id);
+      const index = next.get(category);
+      prefix.push(pick(category, index));
+      next.set(category, index + 1);
+    }
+  }
+
+  return function select(id) {
+    if (!validLevelId(id)) throw new RangeError('Level number must be a positive safe integer');
+    if (oldOrder || id <= legacyOrderThroughLevel) return legacyPick(id);
+    if (legacyOrderThroughLevel < 100) extendPrefix(Math.min(id, 100));
+    if (id <= 100) return prefix[id - 1];
+
+    const source = reviewSource(id - Math.max(100, legacyOrderThroughLevel));
+    const position = (source - 1) % 100 + 1;
+    const reviewsBefore = Math.max(0, Math.ceil((position - 34) / 7));
+    const rank = Math.floor((source - 1) / 100) * 90 + position - 1 - reviewsBefore;
+    const round = Math.floor(rank / sizes.length);
+    const category = shuffle(sizes, randomSource(seed + ':sizes:3:' + round))[rank % sizes.length];
+    return pick(category, next.get(category) + round);
+  };
+}
+
+// A single parsed data set is shared by the two game modes. Keep the validation
+// result only for that exact pair of data and dictionary objects.
+const checkedPools = new WeakMap();
+function validatePools(poolData, lexicon, dictionary) {
+  if (lexicon && checkedPools.get(poolData) === lexicon) return;
+  for (const pool of poolData.pools) {
     if (!Array.isArray(pool.letters) || pool.letters.length < 3 || pool.letters.length > poolData.maxWordLength
       || !Array.isArray(pool.words) || pool.words.length < 8 || pool.words.length > 12
       || !Array.isArray(pool.bonusWords) || pool.bonusWords.length > 3
@@ -296,14 +404,36 @@ export function createLevelProvider(poolData, lexicon, {
         }
       }
     }
-    const category = pool.letters.length;
-    groups.get(category).push(index);
   }
+  checkedPools.set(poolData, lexicon);
+}
+
+/** Only sourced nouns, with a deterministic probability deck and stage limits. */
+export function createLevelProvider(poolData, lexicon, {
+  seed = 'bashkir-words', generatorVersion = poolData?.generatorVersion,
+  layoutVersion = 2, legacyLayoutThroughLevel = 0, legacyOrderThroughLevel = 0, includeLocalWords = true, applyLevelDifficulty = true, hardcore = false, hardcoreRack,
+} = {}) {
+  if (![1, 2].includes(layoutVersion)) throw new RangeError('Unsupported layout version');
+  if (!Number.isSafeInteger(legacyOrderThroughLevel) || legacyOrderThroughLevel < 0) throw new RangeError('Invalid order boundary');
+  if (!Number.isSafeInteger(legacyLayoutThroughLevel) || legacyLayoutThroughLevel < 0) throw new RangeError('Legacy layout boundary must be a nonnegative safe integer');
+  if(generatorVersion!==6 || poolData?.schemaVersion!=='6.0.0' || poolData.partOfSpeech!=='noun' || !Number.isSafeInteger(poolData.maxWordLength) || poolData.maxWordLength<9 || poolData.maxWordLength>12 || !poolData.pools?.length)throw new TypeError('Expected noun level pools');
+  const dictionary = lexicon?.dictionary || (typeof lexicon?.hasWord === 'function' ? lexicon : createDictionary(lexicon));
+  const pools = poolData.pools;
+  const order = poolData.orderRevision === 2 ? {orderRevision: 2, legacyOrderThroughLevel} : {};
+  validatePools(poolData, lexicon, dictionary);
 
   const campaignSeed = String(seed);
+  const select = hardcore ? null : createClassicPoolSelector(poolData, {seed: campaignSeed, applyLevelDifficulty, legacyOrderThroughLevel});
   const cache = new Map();
   const hardcoreIndexes=hardcore?pools.map((pool,index)=>({pool,index})).filter(({pool})=>Number.isSafeInteger(pool.hardcoreWordCount)&&pool.hardcoreWordCount>=30).map(({index})=>index):[];
   if(hardcore&&!hardcoreIndexes.length)throw new TypeError('Hardcore requires eligible racks with at least 30 targets');
+  let pinned;
+  if (hardcore && validLevelId(hardcoreRack?.id) && typeof hardcoreRack.letters === 'string') {
+    const cap = hardcoreMaxWordLengthForLevel(hardcoreRack.id, poolData.maxWordLength);
+    const letters = [...hardcoreRack.letters].sort().join('');
+    pinned = hardcoreIndexes.map(i => pools[i]).find(pool =>
+      pool.letters.length <= cap && [...pool.letters].sort().join('') === letters);
+  }
   const hardcoreOrders=new Map();
   const hasLevel = validLevelId;
   function getLevel(id) {
@@ -315,7 +445,8 @@ export function createLevelProvider(poolData, lexicon, {
       if(!indexes.length)throw new TypeError('No eligible hardcore racks within the length limit');
       const cycle=Math.floor((id-1)/indexes.length),key=`${cap}:${cycle}`;
       if(!hardcoreOrders.has(key)){hardcoreOrders.clear();hardcoreOrders.set(key,shuffle(indexes,randomSource(`${campaignSeed}:hardcore:2:pools:${key}`)));}
-      const pool=pools[hardcoreOrders.get(key)[(id-1)%indexes.length]];
+      const pool = pinned && hardcoreRack.id === id ? pinned
+        : pools[hardcoreOrders.get(key)[(id-1)%indexes.length]];
       const words=lexicon.findWords(pool.letters,{minLength:2,targetsOnly:true});
       if(words.length<30||words.length!==pool.hardcoreWordCount)throw new TypeError('Outdated hardcore rack index');
       const entries=words.map(word=>({word,entryId:lexicon.getEntry(word).id}));
@@ -325,13 +456,7 @@ export function createLevelProvider(poolData, lexicon, {
       const level=Object.freeze({id,title:'Хардкор',mode:'hardcore',letters:Object.freeze(shuffle(pool.letters,randomSource(`${campaignSeed}:hardcore:rack:${id}`))),words:Object.freeze(layout.words.map(Object.freeze)),bonusWords:Object.freeze(bonusWords),rows:layout.rows,cols:layout.cols,layout:'free',difficultyRevision:applyLevelDifficulty?2:0,generatorVersion:GENERATOR_VERSION,layoutVersion:2,minWordLength:2,excludedWordLengths:Object.freeze([])});
       cache.set(id,level);if(cache.size>8)cache.delete(cache.keys().next().value);return level;
     }
-    const sizes=(applyLevelDifficulty?rackSizesForLevel(id,poolData.maxWordLength):[...groups.keys()]).filter(size=>groups.get(size)?.length);
-    if(!sizes.length)throw new TypeError('No racks satisfy the stage and minimum eight targets');
-    const block=Math.floor((id-1)/sizes.length),offset=(id-1)%sizes.length;
-    const category=shuffle(sizes,randomSource(`${campaignSeed}:sizes:2:${sizes.join(',')}:${block}`))[offset];
-    const indexes=groups.get(category),cycle=Math.floor(block/indexes.length);
-    const order=shuffle(indexes,randomSource(`${campaignSeed}:pools:2:${category}:${cycle}`));
-    const pool=pools[order[block%indexes.length]];
+    const pool = select(id);
     const random = randomSource(`${GENERATOR_VERSION}:${campaignSeed}:${id}`);
     // Keep the original random stream for rack order, independently of how cells are arranged.
     const clusters = createClusters(pool.words, random);
@@ -340,13 +465,18 @@ export function createLevelProvider(poolData, lexicon, {
     const currentLayoutVersion = layoutVersion === 1 || id <= legacyLayoutThroughLevel ? 1 : 2;
     let layout = currentLayoutVersion === 1 ? legacyLayout
       : createCompactLayout(pool.words, `${GENERATOR_VERSION}:${campaignSeed}:${id}:layout:2`, legacyLayout, clusters.length);
-    const additions=includeLocalWords?(lexicon.additionalWords||[]).filter(word=>word.length>=pool.minWordLength&&dictionary.canBuild(word,pool.letters)&&!pool.words.some(w=>w.word===word)):[];
-    if(additions.length){const added=additions.map(word=>({word,entryId:lexicon.getEntry(word).id}));const words=[...pool.words.filter(entry=>entry.word.length===pool.letters.length),...added,...pool.words.filter(entry=>entry.word.length!==pool.letters.length)].filter((entry,index,all)=>all.findIndex(other=>other.word===entry.word)===index).slice(0,12);layout=createCompactLayout(words,`${GENERATOR_VERSION}:${campaignSeed}:${id}:local-words:1`,packClusters(createCompactClusters(words,randomSource(`${campaignSeed}:${id}:local-fallback`)),randomSource(`${campaignSeed}:${id}:local-pack`)),words.length);}
+    const words = includeLocalWords ? classicTargets(pool, lexicon) : pool.words;
+    if (words !== pool.words) {
+      const fallback = packClusters(createCompactClusters(words, randomSource(`${campaignSeed}:${id}:local-fallback`)),
+        randomSource(`${campaignSeed}:${id}:local-pack`));
+      layout = createCompactLayout(words, `${GENERATOR_VERSION}:${campaignSeed}:${id}:local-words:1`, fallback, words.length);
+    }
     const level = Object.freeze({
       id, title: 'Башкирские слова', letters: Object.freeze(letters),
       words: Object.freeze(layout.words.map(word => Object.freeze(word))),
       bonusWords: Object.freeze([...pool.bonusWords]), rows: layout.rows, cols: layout.cols,
       layout: 'free', difficultyRevision:applyLevelDifficulty?2:0, generatorVersion: GENERATOR_VERSION, layoutVersion: currentLayoutVersion, minWordLength: pool.minWordLength,
+      ...(poolData.orderRevision === 2 ? {orderRevision: 2} : {}),
       excludedWordLengths: Object.freeze([...pool.excludedWordLengths]),
     });
     cache.set(id, level);
@@ -354,10 +484,12 @@ export function createLevelProvider(poolData, lexicon, {
     return level;
   }
   return Object.freeze({ getLevel, hasLevel, size: Infinity, poolCount: pools.length,
-    mode:hardcore?'hardcore':'classic',rulesRevision:hardcore?2:0,seed: campaignSeed, datasetRevision:poolData.datasetRevision, generatorVersion: GENERATOR_VERSION, layoutVersion, legacyLayoutThroughLevel,wordRevision:includeLocalWords?1:0,difficultyRevision:applyLevelDifficulty?2:0,
+    freshCampaign: () => createLevelProvider(poolData, lexicon, {seed, includeLocalWords, applyLevelDifficulty}),
+    ...(pinned ? {
+      hardcoreRack: {id: hardcoreRack.id, letters: hardcoreRack.letters},
+      withoutHardcoreRack: () => createLevelProvider(poolData, lexicon, {seed, hardcore: true}),
+    } : {}),
+    ...order, mode:hardcore?'hardcore':'classic',rulesRevision:hardcore?2:0,seed: campaignSeed, datasetRevision:poolData.datasetRevision, generatorVersion: GENERATOR_VERSION, layoutVersion, legacyLayoutThroughLevel,wordRevision:includeLocalWords?1:0,difficultyRevision:applyLevelDifficulty?2:0,
     legacyThroughLevel:0, legacyV3ThroughLevel:0, maxWordLength:poolData.maxWordLength,
     probabilityDeckSize: 10 });
 }
-
-
-

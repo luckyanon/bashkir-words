@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createLexicon} from '../src/dictionary-service.mjs';
 import {createLevelProvider} from '../src/level-generator.mjs';
-import {createGame,BONUS_REWARD,INITIAL_COINS} from '../src/game.mjs';
+import {createGame,classicBonusWords,BONUS_REWARD,INITIAL_COINS} from '../src/game.mjs';
 const load=async name=>JSON.parse(await readFile(new URL('../public/data/'+name,import.meta.url),'utf8'));
 const [raw,full,data]=await Promise.all(['game-lexicon.nouns.json','nouns.full.json','level-pools.json'].map(load));
 const lexicon=createLexicon(raw,full),provider=createLevelProvider(data,lexicon,{seed:'classic-bonus-tests'});
@@ -44,4 +44,24 @@ test('old three-slot saves keep their original bonus rewards and can earn omitte
  assert.equal(restored.submit(extras[0]).reward,BONUS_REWARD);
  assert.equal(restored.state.coins,saved.coins+BONUS_REWARD);
  assert.equal(restored.getLevelState().bonus.includes(null),false);
+});
+
+test('extra nouns without translations are appended after historical bonus slots', () => {
+  const pool = data.pools.find(item => lexicon.findWords(item.letters, {minLength:item.minWordLength})
+    .filter(word => !lexicon.isTargetCandidate(word)).length > 3);
+  assert.ok(pool);
+  const provider = createLevelProvider({...data, pools:[pool]}, lexicon, {applyLevelDifficulty:false});
+  const field = provider.getLevel(121);
+  const original = classicBonusWords({...field, orderRevision:1}, lexicon);
+  const current = classicBonusWords(field, lexicon);
+  assert.deepEqual(current.slice(0, original.length), original);
+  const extras = lexicon.findWords(field.letters, {minLength:field.minWordLength})
+    .filter(word => !lexicon.isTargetCandidate(word) && !original.includes(word));
+  assert.ok(extras.length);
+  assert.deepEqual(current.slice(original.length), extras);
+  const game = createGame([field], lexicon);
+  for (const word of extras) assert.equal(game.submit(word).reward, BONUS_REWARD);
+  const reloaded = createGame([field], lexicon, game.snapshot());
+  for (const word of extras) assert.equal(reloaded.submit(word).reward, 0);
+  assert.deepEqual(reloaded.snapshot(), game.snapshot());
 });

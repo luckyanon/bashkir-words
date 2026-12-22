@@ -235,13 +235,27 @@ export function validateLevel(level, service) {
 export function validateLevels(levels, service) {
   if (!Array.isArray(levels)) return { valid: false, errors: ['Список уровней должен быть массивом.'], reports: [] };
   const errors = [];
-  const signatures = new Set();
+  const signatures = new Map();
+  const reviews = [];
   const reports = levels.map((level, index) => {
     const report = validateLevel(level, service);
     if (level?.id !== index + 1) errors.push(`Номер уровня ${index + 1} нарушает порядок.`);
     const signature = Array.isArray(level?.words) ? level.words.map(word => word?.word).sort().join('|') : '';
-    if (![2, 3].includes(level?.generatorVersion) && signatures.has(signature)) errors.push(`Уровень ${index + 1} повторяет набор целевых слов.`);
-    signatures.add(signature);
+    const previous = signatures.get(signature);
+    if (level?.orderRevision === 2) {
+      // Count repeated sets in the last hundred levels, not repeated individual words.
+      while (reviews.length && reviews[0] <= index - 100) reviews.shift();
+      if (previous !== undefined && index - previous < 100) {
+        reviews.push(previous);
+        reviews.sort((a, b) => a - b);
+        if (index - previous < 20 || reviews.length > 15) {
+          errors.push(`Уровень ${index + 1} слишком рано повторяет набор целевых слов.`);
+        }
+      }
+    } else if (![2, 3].includes(level?.generatorVersion) && previous !== undefined) {
+      errors.push(`Уровень ${index + 1} повторяет набор целевых слов.`);
+    }
+    signatures.set(signature, index);
     errors.push(...report.errors.map(error => `Уровень ${index + 1}: ${error}`));
     return report;
   });

@@ -5,7 +5,7 @@ import pathlib
 import re
 
 POLICY = json.loads(pathlib.Path(__file__).with_name('dictionary-policy.json').read_text('utf-8'))
-EXCLUDED = (set(POLICY['excludedWords']) | set(POLICY['abbreviations']) |
+EXCLUDED = (set(POLICY['excludedWords']) | set(POLICY['abbreviations']) | set(POLICY['excludedNames']) |
             set(POLICY.get('excludedEthnonyms', {})))
 ABBREVIATION_TAGS = {'abbreviation', 'acronym', 'initialism'}
 
@@ -22,8 +22,21 @@ def is_abbreviation(entry):
 
 
 def apply_policy(raw, full):
-    entries = [entry for entry in full['entries']
-               if entry['display'].upper() not in EXCLUDED and not is_abbreviation(entry)]
+    entries = []
+    for entry in full['entries']:
+        word = entry['display'].upper()
+        if word in EXCLUDED or is_abbreviation(entry):
+            continue
+        # A name can share a headword with a playable common noun.
+        name = POLICY['excludedNameSenses'].get(word)
+        definitions = entry.get('definitions', {})
+        if name and definitions.get('ru'):
+            ru = [sense for sense in definitions['ru']
+                  if sense.get('text', '').strip().casefold() != name.casefold()]
+            if not ru:
+                continue
+            entry = {**entry, 'definitions': {**definitions, 'ru': ru}}
+        entries.append(entry)
     present = {entry['display'] for entry in entries}
     entries.extend(entry for entry in POLICY['additions'] if entry['display'] not in present)
     full['entries'] = entries

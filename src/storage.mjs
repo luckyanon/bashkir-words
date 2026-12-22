@@ -14,7 +14,7 @@ export function createWebStorageAdapter(storage = browserStorage()) {
   return {
     get persistent() { return persistent; },
     async get(key) {
-      if (persistent) try { return storage.getItem(key); } catch { persistent = false; }
+      if (persistent) return storage.getItem(key);
       return memory.get(key) ?? null;
     },
     async set(key, value) {
@@ -33,37 +33,55 @@ export function decodeSave(value) {
     if (typeof value !== 'string' || value.length > 2_000_000) return null;
     const state = JSON.parse(value);
     if (!state || typeof state !== 'object' || Array.isArray(state) || ![1, STORAGE_VERSION].includes(state.version) ||
-      !state.levels || typeof state.levels !== 'object' || Array.isArray(state.levels)) return null;
+      !state.levels || typeof state.levels !== 'object' || Array.isArray(state.levels) ||
+      state.generatorVersion > 6 || state.orderRevision > 2) return null;
     return state;
   } catch { return null; }
 }
 
 export function createStorage(adapter = createWebStorageAdapter(), { key = STORAGE_KEY, backupKey = `${key}:legacy-v1`, generatorBackupKey = `${key}:generator-v2` } = {}) {
-  const status = { persistent: adapter.persistent !== false, error: null };
+  const status = { persistent: adapter.persistent !== false, error: null, readBlocked: false };
   let queue = Promise.resolve();
-  async function load() {
-    await queue;
-    try {
-      const raw = await adapter.get(key);
-      status.persistent = adapter.persistent !== false;
-      const state = decodeSave(raw);
-      status.error = raw != null && !state ? 'Повреждённое или неподдерживаемое сохранение' : null;
-      return state;
-    } catch (error) { status.error = error?.message || 'Не удалось прочитать сохранение'; return null; }
+  const unsupported = 'Повреждённое или неподдерживаемое сохранение';
+  function load() {
+    // Queue reads too: a new game must never write while the old save is unreadable.
+    const operation = queue.then(async () => {
+      try {
+        const raw = await adapter.get(key);
+        const state = decodeSave(raw);
+        if (raw != null && !state) throw new Error(unsupported);
+        status.error = null;
+        status.readBlocked = false;
+        return state;
+      } catch (error) {
+        status.error = error?.message || 'Не удалось прочитать сохранение';
+        status.readBlocked = true;
+        return null;
+      } finally {
+        status.persistent = adapter.persistent !== false;
+      }
+    });
+    queue = operation.then(() => undefined);
+    return operation;
   }
   function save(state) {
-    let value;
+    let value, snapshot;
     try {
       value = JSON.stringify(state);
-      if (!decodeSave(value)) throw new TypeError('Unsupported save format');
+      snapshot = decodeSave(value);
+      if (!snapshot) throw new TypeError('Unsupported save format');
     } catch (error) { status.error = error.message; return Promise.resolve(false); }
     // Serialize writes, including native asynchronous saves, to prevent old progress winning a race.
-    const snapshot = JSON.parse(value);
     const operation = queue.then(async () => {
+      if (status.readBlocked) return false;
       const state = snapshot;
       try {
         const previous = await adapter.get(key);
         const priorState = decodeSave(previous);
+        if (previous != null && !priorState) {
+          status.readBlocked = true;
+          throw new Error(unsupported);
+        }
         if(state.datasetRevision){const prior=previous,old=priorState;if(old&&old.datasetRevision!==state.datasetRevision){const revisionBackup=`${key}:before-dataset-${state.datasetRevision}`;if(!(await adapter.get(revisionBackup)))await adapter.set(revisionBackup,prior);}}
         // Back up the exact old save before the first migration write. A failed
         // backup leaves the original key intact and reports a save failure.
@@ -87,7 +105,7 @@ export function createStorage(adapter = createWebStorageAdapter(), { key = STORA
   }
   function clear() {
     const operation = queue.then(async () => {
-      try { await adapter.remove(key); status.error = null; return true; }
+      try { await adapter.remove(key); status.error = null; status.readBlocked = false; return true; }
       catch (error) { status.error = error?.message || 'Не удалось очистить сохранение'; return false; }
     });
     queue = operation.then(() => undefined);

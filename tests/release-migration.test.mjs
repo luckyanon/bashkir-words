@@ -6,10 +6,14 @@ import {createLevelProvider} from '../src/level-generator.mjs';
 import {createGame,classicBonusWords} from '../src/game.mjs';
 import {restoreRelease,needsReleaseHistory,releaseHistoryFiles} from '../src/release-migration.mjs';
 import {createStorage,STORAGE_KEY} from '../src/storage.mjs';
+import {layoutOptionsForSave} from '../src/layout-migration.mjs';
 const load=async name=>JSON.parse(await readFile(new URL('../public/data/'+name,import.meta.url),'utf8'));
-const [raw,full,pools,history,reviewHistory,latestHistory,unslopHistory,classicUiHistory,chronologyHistory]=await Promise.all(['game-lexicon.nouns.json','nouns.full.json','level-pools.json','migrations/2.9.0.json','migrations/2.9.4.json','migrations/2.9.5.json','migrations/2.10.0.json','migrations/2.10.2.json','migrations/2.10.3.json'].map(load));
+const [raw,full,pools,history,reviewHistory,latestHistory,history2100,classicUiHistory,chronologyHistory]=await Promise.all(['game-lexicon.nouns.json','nouns.full.json','level-pools.json','migrations/2.9.0.json','migrations/2.9.4.json','migrations/2.9.5.json','migrations/2.10.0.json','migrations/2.10.2.json','migrations/2.10.3.json'].map(load));
 history.currentPools=pools;
 const lexicon=createLexicon(raw,full),oldLexicon=createLexicon(history.raw,{entries:[...full.entries,...history.removedEntries]});
+const rollback = await load('migrations/2.10.5.json');
+const historicalLexicon = archive => createLexicon(archive.raw, {entries: [...full.entries, ...archive.removedEntries]});
+const rollbackLexicon = historicalLexicon(rollback);
 
 test('2.9.1–2.9.4 saves retain paid hints, economy and bonus ledgers, including a prior 2.9.0 migration',()=>{
  const middleLexicon=createLexicon(reviewHistory.raw,{entries:[...full.entries,...reviewHistory.removedEntries]});
@@ -161,7 +165,7 @@ test('2.9.5 update preserves purchases, paid hints and bonus identity across dir
 });
 
 test('each release archive retains every formerly translated target after later removals',()=>{
- for(const archive of [history,reviewHistory,latestHistory,unslopHistory,classicUiHistory,chronologyHistory]){
+ for(const archive of [history,reviewHistory,latestHistory,history2100,classicUiHistory,chronologyHistory,rollback]){
   const historical=createLexicon(archive.raw,{entries:[...full.entries,...archive.removedEntries]});
   assert.equal(historical.targetWords.length,archive.raw.targetWords.length,archive.raw.datasetRevision);
   for(const word of archive.raw.words)assert(historical.getEntry(word),'Missing historical entry: '+word);
@@ -169,7 +173,8 @@ test('each release archive retains every formerly translated target after later 
 });
 
 test('2.10.3 plural cleanup preserves chronology, economy and six historical bonus layouts',()=>{
- const archives=[history,reviewHistory,latestHistory,unslopHistory,classicUiHistory,chronologyHistory];
+ const pools = rollback.pools, lexicon = rollbackLexicon;
+ const archives=[history,reviewHistory,latestHistory,history2100,classicUiHistory,chronologyHistory];
  const resources={histories:archives,currentPools:pools},seed='release-plural-order',id=902;
  const historicalLexicon=archive=>createLexicon(archive.raw,{entries:[...full.entries,...archive.removedEntries]});
  const previousLexicon=historicalLexicon(chronologyHistory);
@@ -177,7 +182,7 @@ test('2.10.3 plural cleanup preserves chronology, economy and six historical bon
  const previousHard=createLevelProvider(chronologyHistory.pools,previousLexicon,{seed:seed+':hardcore',hardcore:true});
  const current=createLevelProvider(pools,lexicon,{seed}),hard=createLevelProvider(pools,lexicon,{seed:seed+':hardcore',hardcore:true});
  const before=previous.getLevel(id),after=current.getLevel(id);
- const removed=new Set(chronologyHistory.removedEntries.map(entry=>entry.display));
+ const removed=new Set(chronologyHistory.raw.words.filter(word => !lexicon.hasWord(word)));
  const removedTarget=before.words.find(item=>removed.has(item.word))?.word;
  const common=before.words.filter(item=>after.words.some(next=>next.word===item.word)).map(item=>item.word);
  const commonBonus=classicBonusWords(before,previousLexicon).find(word=>word&&classicBonusWords(after,lexicon).includes(word));
@@ -246,17 +251,18 @@ test('2.10.3 plural cleanup preserves chronology, economy and six historical bon
 });
 
 test('2.10.1 preserves changed boards and reward identities after direct and full-chain upgrades',()=>{
- const archives=[history,reviewHistory,latestHistory,unslopHistory];
+ const pools = rollback.pools, lexicon = rollbackLexicon;
+ const archives=[history,reviewHistory,latestHistory,history2100];
  const resources={histories:archives,currentPools:pools};
  const historicalLexicon=archive=>createLexicon(archive.raw,{entries:[...full.entries,...archive.removedEntries]});
- const removed=new Set(unslopHistory.removedEntries.map(entry=>entry.display));
+ const removed=new Set(history2100.raw.words.filter(word => !lexicon.hasWord(word)));
  let replayedBonuses=0,freshBonuses=0;
- for(const chain of [[unslopHistory],[latestHistory,unslopHistory],archives]){
+ for(const chain of [[history2100],[latestHistory,history2100],archives]){
   const seed='release-2.10.1-chain-1';
   const current=createLevelProvider(pools,lexicon,{seed});
   const hard=createLevelProvider(pools,lexicon,{seed:seed+':hardcore',hardcore:true});
-  const previousLexicon=historicalLexicon(unslopHistory);
-  const previous=createLevelProvider(unslopHistory.pools,previousLexicon,{seed});
+  const previousLexicon=historicalLexicon(history2100);
+  const previous=createLevelProvider(history2100.pools,previousLexicon,{seed});
   let id;
   for(let candidate=120;candidate<320;candidate++){
    const before=previous.getLevel(candidate),after=current.getLevel(candidate);
@@ -328,7 +334,7 @@ test('shared 2.10.1/2.10.2 revision migrates removed words without losing legacy
  // the following release has separate direct and full-chain coverage above.
  const lexicon=createLexicon(chronologyHistory.raw,{entries:[...full.entries,...chronologyHistory.removedEntries]});
  const pools=chronologyHistory.pools;
- const archives=[history,reviewHistory,latestHistory,unslopHistory,classicUiHistory];
+ const archives=[history,reviewHistory,latestHistory,history2100,classicUiHistory];
  const resources={histories:archives,currentPools:pools},seed='release-qyzy-order',id=374;
  const historicalLexicon=archive=>createLexicon(archive.raw,{entries:[...full.entries,...archive.removedEntries]});
  const previousLexicon=historicalLexicon(classicUiHistory);
@@ -402,4 +408,178 @@ test('shared 2.10.1/2.10.2 revision migrates removed words without losing legacy
   assert.equal(result.type,'bonus');assert.equal(result.reward,0);assert.equal(restored.state.coins,coins);
   assert.deepEqual(restored.getLevelState().foundOrder,[commonBonus]);
  }
+});
+
+function upgrade(saved, targetPools, targetLexicon, histories) {
+  const seed = saved.campaignSeed;
+  const current = createLevelProvider(targetPools, targetLexicon, {seed, ...layoutOptionsForSave(saved)});
+  const step = restoreRelease(saved, current, targetLexicon, {histories, currentPools: targetPools});
+  const hardcoreSource = createLevelProvider(targetPools, targetLexicon, {
+    seed: seed + ':hardcore', hardcore: true, hardcoreRack: step.saved.hardcore?.rackOverride,
+  });
+  return createGame(step.provider, targetLexicon, step.saved, {hardcoreSource});
+}
+
+test('historical bonus slots match old full board generation without rebuilding grids', () => {
+  const seed = 'historical-bonus-parity';
+  const current = createLevelProvider(pools, lexicon, {seed});
+  const saved = createGame(current, lexicon).snapshot();
+  for (const archive of [history, reviewHistory, latestHistory, history2100, classicUiHistory, chronologyHistory, rollback]) {
+    const old = historicalLexicon(archive);
+    const reference = createLevelProvider(archive.pools, old, {seed});
+    const bonusLayouts = [{throughLevel:1000, datasetRevision:archive.raw.datasetRevision}];
+    const step = restoreRelease({...saved, bonusLayouts}, current, lexicon, {histories:[archive], currentPools:pools});
+    assert.equal(step.changed, false);
+    for (const id of [1, 5, 19, 20, 64, 101, 374, 902, 1000]) {
+      const expected = classicBonusWords(reference.getLevel(id), old);
+      assert.deepEqual(step.provider.legacyBonusWords(id), expected, archive.raw.datasetRevision + '/' + id);
+    }
+    assert.equal(step.provider.legacyBonusWords(1001), null);
+  }
+});
+
+test('a smaller replacement board leaves a move or unlocks the following level', () => {
+  const seed = '1794600000000-1';
+  const originalLexicon = historicalLexicon(chronologyHistory);
+  const original = createGame(createLevelProvider(chronologyHistory.pools, originalLexicon, {seed}), originalLexicon);
+  for (const word of 'ҠУЯҒА АУ АЯ ЯҠ ҠАУ УҠ ЯУ УҠА ЯҒА АЯҠ'.split(' ')) {
+    assert.equal(original.submit(word).type, 'target', word);
+  }
+  assert.equal(original.getLevelState().revealed.length, 18);
+  assert.equal(original.getBoard().length, 22);
+  const updated = upgrade(original.snapshot(), rollback.pools, rollbackLexicon, [chronologyHistory]);
+  assert.equal(updated.getBoard().length, 17);
+  assert.equal(updated.getHiddenCells().length, 1);
+  const after = upgrade(updated.snapshot(), pools, lexicon, [chronologyHistory, rollback]);
+  assert.ok(after.getHiddenCells().length > 0);
+  for (const {word} of after.getCurrentLevel().words) after.submit(word);
+  assert.ok(after.startLevel(2));
+  assert.deepEqual(after.state.completedRanges, [[1,1]]);
+});
+
+test('a bonus dropped and later restored does not pay twice, including after reload', () => {
+  const priorLexicon = historicalLexicon(history2100);
+  const midLexicon = historicalLexicon(classicUiHistory);
+  for (const [seed, id, word, slots] of [
+    ['1793913000000-1203648764', 10, 'ТАЛ', [3,29]],
+    ['1793913000000-1203648852', 5, 'ҠАР', [3,15]],
+  ]) {
+    const initial = createGame(createLevelProvider(history2100.pools, priorLexicon, {seed}), priorLexicon);
+    for (let i=1; i<id; i++) {
+      for (const target of initial.getCurrentLevel().words) initial.submit(target.word);
+      assert.ok(initial.startLevel(i + 1));
+    }
+    assert.equal(initial.submit(word).reward, 5);
+    const middle = upgrade(initial.snapshot(), classicUiHistory.pools, midLexicon, [history2100]);
+    assert.ok(!middle.getLevelState().bonus.includes(word));
+    const histories = [history2100, classicUiHistory];
+    const restored = upgrade(middle.snapshot(), rollback.pools, rollbackLexicon, histories);
+    const balance = restored.state.coins;
+    const result = restored.submit(word);
+    assert.equal(result.type, 'bonus');
+    assert.equal(result.reward, 0);
+    assert.equal(restored.state.coins, balance);
+    // Historical clients could have paid either slot, depending on when the bonus was found.
+    for (const slot of slots) {
+      const saved = restored.snapshot();
+      saved.bonusRanges = Array.from({length: slot + 1}, (_, i) => i === slot ? [[id,id]] : []);
+      const current = upgrade(saved, pools, lexicon, [...histories, rollback]);
+      const key = id + ':' + word;
+      assert.deepEqual(current.state.bonusRewards.filter(value => value === key), [key]);
+      current.replay(id);
+      assert.equal(current.submit(word).reward, 0);
+      assert.equal(current.state.coins, balance);
+    }
+  }
+});
+
+test('3.1.2 saves keep economy, old order and history after upgrade and restart', () => {
+  const seed = 'upgrade-from-3.1.2';
+  const previous = createLevelProvider(rollback.pools, rollbackLexicon, {seed});
+  const hard = createLevelProvider(rollback.pools, rollbackLexicon, {seed: seed + ':hardcore', hardcore: true});
+  const original = createGame(previous, rollbackLexicon, null, {hardcoreSource: hard});
+  for (let id=1; id<25; id++) {
+    for (const {word} of original.getCurrentLevel().words) original.submit(word);
+    assert.ok(original.startLevel(id + 1));
+  }
+  original.hint();
+  original.claimDailyGift();
+  original.purchaseBackground('salavat');
+  original.submit(original.getCurrentLevel().words[0].word);
+  original.setMode('hardcore');
+  original.submit(original.getCurrentLevel().words[0].word);
+  const saved = original.snapshot();
+  assert.deepEqual(releaseHistoryFiles(saved), ['2.10.5.json']);
+  const current = upgrade(saved, pools, lexicon, [rollback]);
+  assert.equal(current.state.orderRevision, 2);
+  assert.equal(current.state.legacyOrderThroughLevel, 25);
+  assert.equal(current.state.currentLevel, 25);
+  assert.equal(current.isHardcore, true);
+  assert.deepEqual(current.getCurrentLevel().letters, original.getCurrentLevel().letters);
+  assert.deepEqual(current.getLevelState(), original.getLevelState());
+  assert.equal(current.state.hardcore.rackOverride.id, 1);
+  for (const key of ['coins', 'hintCount', 'backgrounds', 'dailyGift', 'completedRanges', 'bonusRanges']) {
+    assert.deepEqual(current.state[key], saved[key], key);
+  }
+  const snapshot = current.snapshot();
+  const restart = upgrade(snapshot, pools, lexicon, [rollback]);
+  assert.deepEqual(restart.snapshot(), snapshot);
+  assert.deepEqual(restart.getCurrentLevel().letters, original.getCurrentLevel().letters);
+  assert.equal(restart.state.legacyOrderThroughLevel, 25);
+  restart.setMode('classic');
+  assert.deepEqual(restart.getLevelState(), current.getLevelState(25));
+  const normal = createLevelProvider(pools, lexicon, {seed: seed + ':hardcore', hardcore:true});
+  assert.notDeepEqual(normal.getLevel(1).letters, original.getCurrentLevel().letters);
+  const tooLong = pools.pools.find(pool => pool.letters.length > 8 && pool.hardcoreWordCount >= 30);
+  for (const rackOverride of [
+    {id: 1, letters: 'НЕТ'},
+    {id: 1, letters: tooLong.letters.join('')},
+    {id: 2, letters: original.getCurrentLevel().letters.join('')},
+  ]) {
+    const invalid = structuredClone(snapshot);
+    invalid.hardcore.rackOverride = rackOverride;
+    const fallback = upgrade(invalid, pools, lexicon, [rollback]);
+    assert.equal(fallback.state.hardcore.rackOverride, undefined);
+    assert.deepEqual(fallback.getCurrentLevel(), normal.getLevel(1));
+    const solved = invalid.hardcore.progress.solved.filter(word =>
+      fallback.getCurrentLevel().words.some(item => item.word === word));
+    assert.deepEqual(fallback.getSolvedWords(), solved);
+    fallback.regenerateHardcore();
+    assert.deepEqual(fallback.getCurrentLevel(), normal.getLevel(fallback.state.hardcore.currentLevel));
+  }
+  assert.ok(current.regenerateHardcore());
+  assert.equal(current.state.hardcore.rackOverride, undefined);
+  assert.deepEqual(current.getCurrentLevel(), normal.getLevel(current.state.hardcore.currentLevel));
+  const regenerated = upgrade(current.snapshot(), pools, lexicon, [rollback]);
+  assert.deepEqual(regenerated.getCurrentLevel(), current.getCurrentLevel());
+  restart.reset();
+  assert.equal(restart.state.legacyOrderThroughLevel, 0);
+  assert.equal(restart.state.bonusLayouts, undefined);
+  restart.setMode('hardcore');
+  assert.equal(restart.state.hardcore.rackOverride, undefined);
+  assert.deepEqual(restart.getCurrentLevel(), normal.getLevel(1));
+});
+
+test('a removed hardcore rack falls back to a valid field without changing the level or balance', () => {
+  const seed = 'old-rack';
+  const previous = createLevelProvider(rollback.pools, rollbackLexicon, {seed});
+  const hard = createLevelProvider(rollback.pools, rollbackLexicon, {seed: seed + ':hardcore', hardcore:true});
+  const original = createGame(previous, rollbackLexicon, null, {hardcoreSource:hard});
+  original.setMode('hardcore');
+  const initial = original.snapshot();
+  initial.hardcore.currentLevel = 71;
+  const game = createGame(previous, rollbackLexicon, initial, {hardcoreSource:hard});
+  assert.equal(game.getCurrentLevel().letters.join(''), 'ЫУАРШОС');
+  game.submit(game.getCurrentLevel().words[0].word);
+  game.claimDailyGift();
+  const current = upgrade(game.snapshot(), pools, lexicon, [rollback]);
+  const normal = createLevelProvider(pools, lexicon, {seed: seed + ':hardcore', hardcore:true});
+  assert.equal(current.state.hardcore.currentLevel, 71);
+  assert.equal(current.state.coins, game.state.coins);
+  assert.equal(current.state.hardcore.rackOverride, undefined);
+  assert.deepEqual(current.getCurrentLevel(), normal.getLevel(71));
+  assert.ok(current.getCurrentLevel().words.every(item => lexicon.isTargetCandidate(item.word)));
+  assert.ok(current.getHiddenCells().length);
+  const restart = upgrade(current.snapshot(), pools, lexicon, [rollback]);
+  assert.deepEqual(restart.snapshot(), current.snapshot());
 });

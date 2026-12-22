@@ -1,7 +1,7 @@
 import {getWordCells} from './levels.mjs';
 export function migrateLocalWords(saved,oldProvider,provider){
  if(!saved||saved.generatorVersion!==6||(saved.wordRevision===provider.wordRevision && (saved.difficultyRevision||0)===(provider.difficultyRevision||0)))return {saved,changed:false};
- const result=structuredClone(saved);result.wordRevision=provider.wordRevision;result.difficultyRevision=provider.difficultyRevision;
+ const result=JSON.parse(JSON.stringify(saved));result.wordRevision=provider.wordRevision;result.difficultyRevision=provider.difficultyRevision;
  for(const [id,progress] of Object.entries(result.levels||{})){
   const old=oldProvider.getLevel(Number(id)),next=provider.getLevel(Number(id));
   if(JSON.stringify(old.words)===JSON.stringify(next.words))continue;
@@ -12,4 +12,3 @@ export function migrateLocalWords(saved,oldProvider,provider){
  }
  return {saved:result,changed:true};
 }
-

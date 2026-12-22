@@ -5,7 +5,7 @@ const load=async n=>JSON.parse(await readFile(new URL('../public/data/'+n,import
 const [raw,full,pools]=await Promise.all(['game-lexicon.nouns.json','nouns.full.json','level-pools.json'].map(load));const lexicon=createLexicon(raw,full);
 const policy=JSON.parse(await readFile(new URL('../scripts/dictionary-policy.json',import.meta.url),'utf8'));
 test('all accepted words come from supplied noun entries, and original meanings and IDs remain intact',()=>{
- assert.equal(lexicon.dictionary.size,6488);assert.equal(raw.maxLength,12);assert(raw.words.every(w=>w.length<=12));
+ assert.equal(lexicon.dictionary.size,6480);assert.equal(raw.maxLength,12);assert(raw.words.every(w=>w.length<=12));
  assert.deepEqual(raw.words.sort(),full.entries.map(e=>e.display).sort());
  for(const entry of full.entries){assert(entry.partsOfSpeech.includes('noun'));assert.equal(lexicon.getEntry(entry.display),entry);for(const meaning of [...(entry.definitions.ru||[]),...(entry.definitions.en||[])])assert.equal(meaning.partOfSpeech,'noun');}
  for(const word of raw.targetWords)assert(lexicon.getMeanings(word).length);
@@ -33,7 +33,15 @@ test('new difficulty stages respect 20,40,60,80,100 boundaries and sample every 
  assert.deepEqual(provider.getLevel(1000000),reload.getLevel(1000000));
 });
 test('removed words are absent from targets, bonuses and detailed entries',()=>{
- for(const word of new Set([...policy.excludedWords,...Object.keys(policy.abbreviations),...Object.keys(policy.excludedEthnonyms)])){assert(!lexicon.hasWord(word),word);assert.equal(lexicon.getEntry(word),undefined);assert(!raw.targetWords.includes(word));for(const pool of pools.pools){assert(!pool.words.some(p=>p.word===word));assert(!pool.bonusWords.includes(word));}}
+ for(const word of new Set([...policy.excludedWords,...policy.excludedNames,...Object.keys(policy.abbreviations),...Object.keys(policy.excludedEthnonyms)])){assert(!lexicon.hasWord(word),word);assert.equal(lexicon.getEntry(word),undefined);assert(!raw.targetWords.includes(word));for(const pool of pools.pools){assert(!pool.words.some(p=>p.word===word));assert(!pool.bonusWords.includes(word));}}
+});
+
+test('name readings are absent while their common noun homonyms keep their translations',()=>{
+ for(const [word,name] of Object.entries(policy.excludedNameSenses)){
+  const meanings=lexicon.getMeanings(word);
+  assert(meanings.length,word);
+  assert(!meanings.some(sense=>sense.text.toLowerCase()===name.toLowerCase()),word);
+ }
 });
 
 test('ҡайсы is a playable translated noun, while ordinary short words remain valid',()=>{

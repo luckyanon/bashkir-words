@@ -75,11 +75,11 @@ test('layout migration freezes all previously unlocked IDs and keeps its boundar
   assert.deepEqual(layoutOptionsForSave(null), { layoutVersion: 2, legacyLayoutThroughLevel: 0 });
   assert.deepEqual(layoutOptionsForSave({ generatorVersion: 5, currentLevel: 40 }), { layoutVersion: 2, legacyLayoutThroughLevel: 0 });
   assert.deepEqual(layoutOptionsForSave({ generatorVersion: 6, currentLevel: 3, maxUnlocked: 40, completedRanges: [[1, 39]] }),
-    { layoutVersion: 2, legacyLayoutThroughLevel: 40 });
+    { layoutVersion: 2, legacyLayoutThroughLevel: 40, legacyOrderThroughLevel: 40 });
   assert.deepEqual(layoutOptionsForSave({ generatorVersion: 6, currentLevel: 3, maxUnlocked: 1, completedRanges: [[1, 49]] }),
-    { layoutVersion: 2, legacyLayoutThroughLevel: 50 });
+    { layoutVersion: 2, legacyLayoutThroughLevel: 50, legacyOrderThroughLevel: 50 });
   assert.deepEqual(layoutOptionsForSave({ generatorVersion: 6, layoutVersion: 2, currentLevel: 90, maxUnlocked: 90, legacyLayoutThroughLevel: 40 }),
-    { layoutVersion: 2, legacyLayoutThroughLevel: 40 });
+    { layoutVersion: 2, legacyLayoutThroughLevel: 40, legacyOrderThroughLevel: 90 });
 });
 
 test('a partially solved old board retains exact hint cells, rewards and settings; only the next level is compact', () => {
